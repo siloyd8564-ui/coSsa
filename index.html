@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeLearn</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0d14; color: #dde3f0; font-family: Inter, sans-serif; min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* HEADER */
+  header { background: #111520; border-bottom: 1px solid #1a2035; padding: 11px 18px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
+  .logo { font-weight: 800; font-size: 17px; cursor: pointer; }
+  .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+
+  /* CARDS */
+  .card { background: #111520; border: 1px solid #1a2035; border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+
+  /* BUTTONS */
+  .btn { border: none; border-radius: 9px; padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer; color: #fff; }
+  .btn-ghost { background: transparent; border: 1px solid #1a2035; color: #4a556a; border-radius: 9px; padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn-full { width: 100%; padding: 12px; font-size: 15px; }
+
+  /* INPUTS */
+  input, textarea { width: 100%; background: #0d1117; border: 1px solid #1a2035; border-radius: 9px; color: #dde3f0; font-size: 14px; padding: 10px 14px; outline: none; font-family: inherit; }
+  textarea { resize: vertical; min-height: 150px; font-family: monospace; font-size: 13px; line-height: 1.65; }
+  textarea.code { color: #c9d1d9; }
+
+  /* FORM */
+  .form-label { font-size: 11px; font-weight: 700; color: #4a556a; display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 12px; }
+  .level-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; margin-bottom: 16px; }
+  .level-card { border: 2px solid #1a2035; border-radius: 10px; padding: 11px 13px; cursor: pointer; background: transparent; transition: all 0.15s; }
+  .level-card.selected { border-color: var(--lc); background: color-mix(in srgb, var(--lc) 15%, transparent); }
+  .level-card .lc-emoji { font-size: 20px; }
+  .level-card .lc-name { font-weight: 700; font-size: 12px; margin-top: 3px; }
+  .level-card .lc-desc { font-size: 10px; color: #4a556a; margin-top: 1px; }
+
+  /* PROGRESS */
+  .prog-bar { background: #1a2035; border-radius: 8px; height: 7px; overflow: hidden; margin-top: 8px; }
+  .prog-fill { height: 100%; border-radius: 8px; transition: width 0.5s ease; }
+
+  /* LESSON LIST */
+  .lesson-item { background: #111520; border: 1px solid #1a2035; border-radius: 12px; padding: 13px 15px; margin-bottom: 8px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.15s; }
+  .lesson-item.done { background: color-mix(in srgb, var(--lc) 10%, transparent); border-color: color-mix(in srgb, var(--lc) 40%, transparent); }
+  .lesson-item.locked { opacity: 0.4; cursor: default; }
+  .lesson-item.final-eval { border: 2px solid #f9c74f; background: linear-gradient(135deg, #f9c74f14, #f7740014); }
+  .lesson-item.final-eval .lesson-title { color: #f9c74f; }
+  .lesson-emoji { font-size: 22px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #0a0d14; border-radius: 9px; flex-shrink: 0; }
+  .lesson-title { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lesson-sub { font-size: 11px; color: #4a556a; margin-top: 2px; }
+
+  /* LANG TABS */
+  .lang-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .lang-tab { flex: 1; padding: 11px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; background: #111520; border: 2px solid #1a2035; color: #4a556a; transition: all 0.15s; }
+  .lang-tab.active { border-color: var(--lc); background: color-mix(in srgb, var(--lc) 15%, transparent); color: var(--lc); }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; gap: 6px; background: #111520; border: 1px solid #1a2035; border-radius: 20px; padding: 5px 12px; font-size: 11px; font-weight: 700; margin: 3px; }
+
+  /* FEEDBACK */
+  .fb { border-radius: 10px; padding: 11px 16px; font-size: 13px; margin-top: 12px; }
+  .fb-ok { background: #142214; border: 1px solid #2a5a2a; color: #7ee8a2; }
+  .fb-err { background: #221414; border: 1px solid #5a2a2a; color: #f28b82; }
+  .fb-empty { background: #151c2c; border: 1px solid #1e2c44; color: #6a80a4; }
+  .fb-info { background: #151c2c; border: 1px solid #1e2c44; color: #6a80a4; }
+
+  /* HINT */
+  .hint-box { background: #0e1525; border: 1px solid #1e2c44; border-radius: 10px; padding: 14px; margin-top: 10px; font-family: monospace; font-size: 12px; color: #7eb8f8; white-space: pre-wrap; overflow-x: auto; line-height: 1.7; }
+
+  /* THEORY */
+  .theory-box { font-size: 13px; line-height: 1.85; color: #c8d0e0; white-space: pre-wrap; }
+  .theory-box pre { background: #0d1117; border: 1px solid #1a2035; border-radius: 9px; padding: 14px; font-family: monospace; font-size: 12px; color: #c9d1d9; margin: 10px 0; overflow-x: auto; white-space: pre; }
+
+  /* CHAT */
+  #chat-screen { height: 100vh; display: none; flex-direction: column; }
+  #chat-screen.active { display: flex; }
+  #chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
+  .chat-bubble { max-width: 82%; border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; border: 1px solid #1a2035; }
+  .bubble-bot { align-self: flex-start; background: #111520; }
+  .bubble-user { align-self: flex-end; background: #152035; border-color: #1e3555; }
+  .chat-input-area { padding: 10px 18px 18px; display: flex; gap: 8px; border-top: 1px solid #1a2035; }
+  .chat-input-area input { flex: 1; }
+
+  /* PREVIEW */
+  #html-preview { width: 100%; min-height: 280px; border: 1px solid #1a2035; border-radius: 9px; background: #fff; }
+
+  /* PROFILE CARD */
+  .profile-card { display: flex; align-items: center; gap: 14px; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; border: 1px solid; }
+  .profile-avatar { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid; flex-shrink: 0; }
+
+  /* SECTION LABEL */
+  .section-label { font-size: 10px; color: #4a556a; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+
+  /* MISC */
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .main { padding: 20px 18px; max-width: 780px; margin: 0 auto; }
+  .error-box { background: #221414; border: 1px solid #5a2a2a; border-radius: 9px; padding: 10px 14px; color: #f28b82; font-size: 13px; margin-bottom: 12px; display: none; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- LOADING SCREEN                             -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="loading-screen" class="screen active">
+  <div style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;">
+    <div style="font-size:44px;">🚀</div>
+    <div style="color:#4a556a;font-size:13px;margin-top:10px;">A verificar sessao...</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- LOGIN SCREEN                               -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="login-screen" class="screen">
+  <div style="min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;">
+    <div style="width:100%;max-width:420px;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="font-size:48px;">🚀</div>
+        <div style="font-size:26px;font-weight:800;letter-spacing:-1px;">CodeLearn</div>
+        <div style="color:#4a556a;font-size:13px;margin-top:4px;">Aprende Python e HTML do zero ao avancado</div>
+      </div>
+      <div class="card">
+        <div id="register-step">
+          <div style="font-weight:700;font-size:15px;margin-bottom:6px;" id="auth-mode-title">Cria a tua conta</div>
+          <div id="nome-field">
+            <label class="form-label">Nome completo</label>
+            <input id="f-nome" type="text" placeholder="Ex: Joao Silva">
+          </div>
+          <label class="form-label">Email</label>
+          <input id="f-email" type="email" placeholder="joao@email.com" autocomplete="email">
+          <label class="form-label">Palavra-passe</label>
+          <input id="f-password" type="password" placeholder="Minimo 6 caracteres" autocomplete="current-password">
+          <div id="level-field">
+            <label class="form-label">Escolhe o teu nivel</label>
+            <div class="level-grid" id="level-grid"></div>
+          </div>
+          <div class="error-box" id="login-error"></div>
+          <button class="btn btn-full" id="btn-login" onclick="doLogin()">Comecar a aprender →</button>
+          <button class="btn-ghost btn-full" id="btn-toggle-mode" onclick="toggleAuthMode()" style="margin-top:8px;">Ja tens conta? Entra</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- HOME SCREEN                                -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="home-screen" class="screen">
+  <header>
+    <div class="logo" id="home-logo">🚀 CodeLearn</div>
+    <div class="header-right">
+      <span class="tag" id="home-tag-level"></span>
+      <span class="tag" style="background:#1a253522;color:#7eb8f8;" id="home-tag-xp">⚡ 0 XP</span>
+      <button class="btn-ghost" onclick="goChat()">🤖</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="profile-card" id="profile-card">
+      <div class="profile-avatar" id="profile-avatar"></div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="profile-name"></div>
+        <div style="font-size:11px;color:#4a556a;margin-top:2px;" id="profile-email"></div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-weight:800;font-size:22px;" id="profile-xp">0</div>
+        <div style="font-size:10px;color:#4a556a;">XP total</div>
+      </div>
+    </div>
+
+    <div class="lang-tabs">
+      <button class="lang-tab active" id="tab-python" onclick="setLang('python')">🐍 Python</button>
+      <button class="lang-tab" id="tab-html" onclick="setLang('html')">🌐 HTML</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:12px;color:#4a556a;" id="prog-label">Python — 0/0 aulas</span>
+        <span class="tag" id="prog-tag">0%</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+
+    <div id="badges-row" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:4px;"></div>
+
+    <div class="section-label">Aulas disponiveis</div>
+    <div id="lessons-list"></div>
+
+    <div class="card" style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+      <span style="font-size:28px;">🤖</span>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:13px;">CodeBot — Tutor com IA</div>
+        <div style="font-size:11px;color:#4a556a;margin-top:2px;">Tira duvidas sobre Python e HTML</div>
+      </div>
+      <button class="btn" id="btn-open-chat" onclick="goChat()">Abrir</button>
+    </div>
+
+    <div style="margin-top:10px;">
+      <button class="btn-ghost" onclick="doLogout()">Terminar sessao</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- LESSON SCREEN                              -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="lesson-screen" class="screen">
+  <header>
+    <div class="logo" onclick="goHome()">← CodeLearn</div>
+    <div class="header-right">
+      <span class="tag" id="lesson-tag-level"></span>
+      <span class="tag" style="background:#1a253522;color:#7eb8f8;" id="lesson-tag-xp">⚡ 0 XP</span>
+      <button class="btn-ghost" onclick="goChat()">🤖</button>
+    </div>
+  </header>
+  <div class="main">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+      <span style="font-size:32px;" id="lesson-emoji">📦</span>
+      <div style="flex:1;">
+        <div style="font-size:10px;color:#4a556a;font-weight:700;text-transform:uppercase;letter-spacing:1px;" id="lesson-lang-label">Python</div>
+        <div style="font-size:19px;font-weight:800;letter-spacing:-0.5px;" id="lesson-title">Titulo</div>
+      </div>
+      <span class="tag" id="lesson-xp-tag">+20 XP</span>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Teoria</div>
+      <div class="theory-box" id="lesson-theory"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Exercicio</div>
+      <div class="theory-box" id="lesson-exercise" style="margin-bottom:14px;"></div>
+      <textarea class="code" id="lesson-code" placeholder="# Escreve o teu codigo aqui..." oninput="clearFb()"></textarea>
+      <div class="row">
+        <button class="btn" id="btn-check" onclick="checkCode()">Verificar</button>
+        <button class="btn" id="btn-testhtml" style="display:none;background:#1e2535;color:#dde3f0;" onclick="testHtml()">▶ Testar HTML</button>
+        <button class="btn-ghost" onclick="toggleHint()">Dica</button>
+        <button class="btn" id="btn-next" style="display:none;" onclick="nextLesson()">Proxima →</button>
+      </div>
+      <div class="hint-box" id="hint-box" style="display:none;"></div>
+      <div id="feedback-box"></div>
+    </div>
+
+    <div class="card" id="preview-card" style="display:none;">
+      <div class="section-label">Pre-visualizacao</div>
+      <iframe id="html-preview" sandbox="allow-scripts" title="preview"></iframe>
+    </div>
+
+    <button class="btn-ghost" onclick="goHome()" style="margin-top:4px;">← Voltar</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- CHAT SCREEN                                -->
+<!-- ═══════════════════════════════════════════ -->
+<div id="chat-screen" class="screen">
+  <header>
+    <div class="logo" onclick="goHome()">← CodeLearn</div>
+    <div class="header-right">
+      <span class="tag" id="chat-tag-xp" style="background:#1a253522;color:#7eb8f8;">⚡ 0 XP</span>
+    </div>
+  </header>
+  <div style="flex:1;display:flex;flex-direction:column;max-width:780px;margin:0 auto;width:100%;height:calc(100vh - 52px);">
+    <div style="padding:13px 18px 10px;border-bottom:1px solid #1a2035;display:flex;gap:10px;align-items:center;">
+      <span style="font-size:28px;">🤖</span>
+      <div>
+        <div style="font-weight:700;">CodeBot</div>
+        <div style="font-size:11px;color:#4a556a;">Tutor IA — Python e HTML</div>
+      </div>
+    </div>
+    <div id="chat-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:14px 18px;"></div>
+    <div id="chat-api-key-row" style="display:flex;gap:8px;padding:8px 18px 0;align-items:center;background:#0d1117;border-top:1px solid #1a2035;">
+      <span style="font-size:11px;color:#4a556a;white-space:nowrap;">API Key:</span>
+      <input type="password" id="chat-api-key" placeholder="sk-ant-..." style="flex:1;font-size:12px;padding:7px 10px;" oninput="localStorage.setItem('cl_apikey',this.value)">
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Pergunta algo sobre Python ou HTML..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn" id="btn-send" onclick="sendChat()">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ═══════════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyBTHGdEM3MIjXk9M596Hn6lQYufNYxtaik",
+  authDomain: "codelearn-7c97f.firebaseapp.com",
+  projectId: "codelearn-7c97f",
+  storageBucket: "codelearn-7c97f.firebasestorage.app",
+  messagingSenderId: "658561621137",
+  appId: "1:658561621137:web:d68fcd39234e44de953330"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+// Mantem a sessao guardada no browser entre visitas
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+
+let authMode = "register"; // "register" ou "login"
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const LEVELS = [
+  { id:"iniciante",    label:"Iniciante",    emoji:"🌱", color:"#52b788", desc:"Nunca programei antes" },
+  { id:"medio",        label:"Medio",        emoji:"⚡", color:"#f9c74f", desc:"Conheco o basico" },
+  { id:"especialista", label:"Especialista", emoji:"🔥", color:"#f77f00", desc:"Programo com frequencia" },
+  { id:"mestre",       label:"Mestre",       emoji:"💎", color:"#a855f7", desc:"Domino multiplas linguagens" },
+];
+
+const PY = {
+  iniciante: [
+    { id:"py1", title:"Print — Ola Mundo", emoji:"🖨️", xp:20,
+      theory:"O print() mostra coisas na tela.\n\nExemplos:\n\nprint(\"Ola, mundo!\")\nprint(42)\nprint(\"Nome:\", \"Ana\")\n\nTextos vao entre aspas. Numeros nao precisam.",
+      exercise:"Escreva um codigo que mostre:\n1. O teu nome\n2. A tua idade\n3. A frase: Estou aprendendo Python!",
+      hint:'print("O teu Nome")\nprint(18)\nprint("Estou aprendendo Python!")',
+      ok: c => c.includes("print(") && (c.match(/print\(/g)||[]).length >= 2 },
+    { id:"py2", title:"Variaveis", emoji:"📦", xp:25,
+      theory:"Variaveis guardam valores para usar depois.\n\nExemplos:\n\nnome = \"Joao\"\nidade = 25\nprint(\"Ola,\", nome)\nprint(\"Idade:\", idade)\n\nO = atribui um valor a variavel.",
+      exercise:"Crie 3 variaveis: nome, idade e cidade.\nDepois mostre todas com print().",
+      hint:'nome = "Maria"\nidade = 20\ncidade = "Lisboa"\nprint(nome, idade, cidade)',
+      ok: c => c.includes("=") && c.includes("print(") && (c.match(/=/g)||[]).length >= 2 },
+    { id:"py3", title:"Input", emoji:"⌨️", xp:30,
+      theory:"input() recebe dados do utilizador.\n\nExemplos:\n\nnome = input(\"Qual o teu nome? \")\nidade = int(input(\"Qual a tua idade? \"))\nprint(\"Ola\", nome)\n\nUse int() para converter texto em numero.",
+      exercise:"Pede o nome e cidade ao utilizador.\nMostre: Ola [nome], es de [cidade]!",
+      hint:'nome = input("Nome: ")\ncidade = input("Cidade: ")\nprint("Ola", nome, "- es de", cidade)',
+      ok: c => c.includes("input(") && c.includes("print(") },
+    { id:"py4", title:"If / Else", emoji:"🔀", xp:35,
+      theory:"if executa codigo se a condicao for verdadeira.\n\nExemplo:\n\nnota = float(input(\"Nota: \"))\nif nota >= 7:\n    print(\"Aprovado!\")\nelif nota >= 5:\n    print(\"Recuperacao\")\nelse:\n    print(\"Reprovado\")\n\n⚠️ A indentacao (4 espacos) e obrigatoria!",
+      exercise:"Pede uma nota (0-10) ao utilizador.\nSe >= 7: Aprovado!\nSe >= 5: Recuperacao\nSe menor: Reprovado",
+      hint:'nota = float(input("Nota: "))\nif nota >= 7:\n    print("Aprovado!")\nelif nota >= 5:\n    print("Recuperacao")\nelse:\n    print("Reprovado")',
+      ok: c => c.includes("if ") && c.includes("else") && c.includes("input(") },
+    { id:"py5", title:"Calculadora", emoji:"🧮", xp:50,
+      theory:"Vamos juntar tudo!\n\nn1 = float(input(\"Numero 1: \"))\nn2 = float(input(\"Numero 2: \"))\nop = input(\"Operacao (+,-,*,/): \")\nif op == \"+\":\n    print(\"=\", n1 + n2)\nelif op == \"-\":\n    print(\"=\", n1 - n2)",
+      exercise:"Complete a calculadora com +, -, *, /\nAdicione um else para operacao invalida!",
+      hint:'elif op == "*":\n    print("=", n1 * n2)\nelif op == "/":\n    if n2 != 0:\n        print("=", n1 / n2)\n    else:\n        print("Divisao por zero!")\nelse:\n    print("Operacao invalida")',
+      ok: c => c.includes("input(") && c.includes("if ") && c.includes("elif ") && (c.includes("*") || c.includes("/")) },
+    { id:"py13", title:"Ciclos For", emoji:"🔁", xp:35,
+      theory:"O for repete um bloco de codigo para cada item.\n\nExemplo:\n\nfor i in range(5):\n    print(\"Numero:\", i)\n\nrange(5) gera 0,1,2,3,4.",
+      exercise:"Use um for com range() para mostrar os numeros de 1 a 10.\nDepois mostre a soma total deles.",
+      hint:'soma = 0\nfor i in range(1, 11):\n    print(i)\n    soma = soma + i\nprint("Soma:", soma)',
+      ok: c => c.includes("for ") && c.includes("range(") && c.includes("print(") },
+    { id:"py14", title:"Ciclos While", emoji:"🔂", xp:35,
+      theory:"O while repete enquanto uma condicao for verdadeira.\n\nExemplo:\n\ncontador = 0\nwhile contador < 5:\n    print(contador)\n    contador += 1\n\n⚠️ Nunca esquecas de atualizar a condicao, senao o ciclo nunca termina!",
+      exercise:"Crie um contador que comeca em 10 e conta ate 0\nusando while, mostrando cada numero.",
+      hint:'n = 10\nwhile n >= 0:\n    print(n)\n    n -= 1\nprint("Descolagem!")',
+      ok: c => c.includes("while ") && c.includes("print(") },
+    { id:"py15", title:"Operadores e Booleanos", emoji:"⚖️", xp:35,
+      theory:"Operadores de comparacao devolvem True ou False.\n\n==, !=, >, <, >=, <=\n\nPode combinar condicoes com and, or, not:\n\nidade = 20\npode_conduzir = idade >= 18 and idade < 100\nprint(pode_conduzir)",
+      exercise:"Pede a idade ao utilizador.\nMostre se pode votar (>=18) e se pode reformar-se (>=65)\nusando and/or e variaveis booleanas.",
+      hint:'idade = int(input("Idade: "))\npode_votar = idade >= 18\nreformado = idade >= 65\nprint("Pode votar:", pode_votar)\nprint("Reformado:", reformado)',
+      ok: c => (c.includes("and") || c.includes("or")) && c.includes("=") && c.includes("print(") },
+    { id:"py16", title:"Strings e f-strings", emoji:"🔤", xp:35,
+      theory:"f-strings formatam texto de forma facil.\n\nnome = \"Ana\"\nidade = 25\nprint(f\"Ola {nome}, tens {idade} anos\")\n\nTambem podes usar .upper(), .lower(), len().",
+      exercise:"Pede nome e idade.\nMostre uma frase com f-string usando os dois valores.\nMostre tambem o nome em maiusculas.",
+      hint:'nome = input("Nome: ")\nidade = int(input("Idade: "))\nprint(f"Ola {nome}, tens {idade} anos")\nprint(nome.upper())',
+      ok: c => c.includes("f\"") || c.includes("f'") },
+    { id:"py17", title:"Tipos de Dados e Conversao", emoji:"🔢", xp:40,
+      theory:"Python tem varios tipos: int, float, str, bool.\nUsa type() para descobrir o tipo e int()/float()/str() para converter.\n\nx = \"10\"\ny = int(x) + 5\nprint(y)   # 15\nprint(type(y))",
+      exercise:"Pede dois numeros como texto (input).\nConverte-os para float, soma-os e mostra o resultado\ncom type() do resultado.",
+      hint:'a = input("Numero 1: ")\nb = input("Numero 2: ")\nresultado = float(a) + float(b)\nprint("Soma:", resultado)\nprint(type(resultado))',
+      ok: c => (c.includes("int(") || c.includes("float(")) && c.includes("input(") && c.includes("print(") },
+  ],
+  medio: [
+    { id:"py6", title:"Listas", emoji:"📋", xp:40,
+      theory:"Listas guardam multiplos valores.\n\nfrutas = [\"maca\", \"banana\", \"uva\"]\nfrutas.append(\"manga\")\nprint(frutas[0])   # maca\nprint(len(frutas)) # 4\nfor f in frutas:\n    print(f)",
+      exercise:"Crie uma lista com 3 nomes de amigos.\nAdicione um 4 com append().\nMostre todos com for.",
+      hint:'amigos = ["Ana", "Bruno", "Carlos"]\namigos.append("Diana")\nfor a in amigos:\n    print(a)',
+      ok: c => c.includes("[") && c.includes("for ") && c.includes("print(") },
+    { id:"py7", title:"Funcoes", emoji:"🔧", xp:45,
+      theory:"Funcoes sao blocos de codigo reutilizaveis.\n\ndef saudar(nome):\n    return \"Ola, \" + nome + \"!\"\n\nresultado = saudar(\"Maria\")\nprint(resultado)",
+      exercise:"Crie uma funcao calcular_area(largura, altura)\nque retorne largura * altura.\nTeste com 5 e 3.",
+      hint:'def calcular_area(largura, altura):\n    return largura * altura\n\narea = calcular_area(5, 3)\nprint("Area:", area)',
+      ok: c => c.includes("def ") && c.includes("return") && c.includes("print(") },
+    { id:"py8", title:"Dicionarios", emoji:"📖", xp:50,
+      theory:"Dicionarios guardam pares chave:valor.\n\npessoa = {\n    \"nome\": \"Joao\",\n    \"idade\": 25,\n    \"cidade\": \"Porto\"\n}\nprint(pessoa[\"nome\"])\npessoa[\"email\"] = \"joao@email.com\"",
+      exercise:"Crie um dicionario de produto com: nome, preco e quantidade.\nMostre cada campo.\nAtualize o preco para 29.99.",
+      hint:'produto = {"nome": "Caderno", "preco": 19.99, "qtd": 10}\nprint(produto["nome"])\nproduto["preco"] = 29.99\nprint("Novo preco:", produto["preco"])',
+      ok: c => c.includes("{") && c.includes(":") && c.includes("print(") },
+    { id:"py18", title:"Tuplas", emoji:"🧩", xp:45,
+      theory:"Tuplas sao como listas, mas nao podem ser alteradas depois de criadas.\n\ncoordenadas = (40.7, -8.6)\nprint(coordenadas[0])\nx, y = coordenadas\nprint(x, y)",
+      exercise:"Crie uma tupla com 3 cores.\nAceda ao primeiro e ultimo elemento.\nFaca 'unpacking' da tupla em 3 variaveis.",
+      hint:'cores = ("vermelho", "verde", "azul")\nprint(cores[0], cores[-1])\nc1, c2, c3 = cores\nprint(c1, c2, c3)',
+      ok: c => c.includes("(") && c.includes(",") && c.includes("print(") },
+    { id:"py19", title:"Sets (Conjuntos)", emoji:"🧮", xp:45,
+      theory:"Sets guardam valores unicos, sem duplicados nem ordem fixa.\n\nnumeros = {1, 2, 2, 3, 3, 3}\nprint(numeros)   # {1, 2, 3}\nnumeros.add(4)\nprint(4 in numeros)",
+      exercise:"Crie um set com nomes repetidos e mostre que os\nduplicados desaparecem. Adicione um novo nome com add()\ne verifique se existe com 'in'.",
+      hint:'nomes = {"Ana", "Bruno", "Ana", "Carlos"}\nnomes.add("Diana")\nprint(nomes)\nprint("Ana" in nomes)',
+      ok: c => c.includes("{") && c.includes("add(") },
+    { id:"py20", title:"List Comprehension", emoji:"✨", xp:50,
+      theory:"Uma forma compacta de criar listas.\n\nquadrados = [x**2 for x in range(5)]\nprint(quadrados)  # [0,1,4,9,16]\n\npares = [x for x in range(10) if x % 2 == 0]",
+      exercise:"Use list comprehension para criar uma lista\ncom os cubos dos numeros de 1 a 10.\nCrie outra so com os numeros pares dessa lista.",
+      hint:'cubos = [x**3 for x in range(1, 11)]\nprint(cubos)\npares = [c for c in cubos if c % 2 == 0]\nprint(pares)',
+      ok: c => c.includes("[") && c.includes("for ") && c.includes("in ") },
+    { id:"py21", title:"Parametros por Defeito", emoji:"🔩", xp:45,
+      theory:"Funcoes podem ter parametros com valor por defeito.\n\ndef saudar(nome, saudacao=\"Ola\"):\n    return saudacao + \", \" + nome\n\nprint(saudar(\"Ana\"))\nprint(saudar(\"Ana\", \"Boa tarde\"))",
+      exercise:"Crie uma funcao potencia(base, expoente=2)\nque devolva base elevado a expoente.\nTeste sem o segundo argumento e com ele.",
+      hint:'def potencia(base, expoente=2):\n    return base ** expoente\n\nprint(potencia(4))\nprint(potencia(2, 5))',
+      ok: c => c.includes("def ") && c.includes("=") && c.includes("return") },
+    { id:"py22", title:"Modulos: math e random", emoji:"🎲", xp:45,
+      theory:"Modulos trazem funcionalidades extra com import.\n\nimport math\nimport random\n\nprint(math.sqrt(16))\nprint(math.pi)\nprint(random.randint(1, 10))",
+      exercise:"Importa math e random.\nMostra a raiz quadrada de 81 e um numero aleatorio\nentre 1 e 100.",
+      hint:'import math\nimport random\n\nprint(math.sqrt(81))\nprint(random.randint(1, 100))',
+      ok: c => c.includes("import ") && (c.includes("math.") || c.includes("random.")) },
+    { id:"py23", title:"Metodos de Strings", emoji:"✂️", xp:50,
+      theory:"Strings tem varios metodos uteis.\n\nfrase = \"  Ola Mundo  \"\nprint(frase.strip())\nprint(frase.lower())\nprint(frase.replace(\"Ola\", \"Adeus\"))\npalavras = \"a,b,c\".split(\",\")\nprint(\"-\".join(palavras))",
+      exercise:"Pede uma frase ao utilizador.\nMostra-a em maiusculas, em minusculas,\ne divide-a em palavras com split().",
+      hint:'frase = input("Frase: ")\nprint(frase.upper())\nprint(frase.lower())\npalavras = frase.split(" ")\nprint(palavras)',
+      ok: c => (c.includes(".split(") || c.includes(".upper(") || c.includes(".lower(")) && c.includes("print(") },
+    { id:"py24", title:"Ciclos Aninhados", emoji:"🔲", xp:55,
+      theory:"Podes colocar um ciclo dentro de outro para trabalhar com grelhas.\n\nfor linha in range(3):\n    for coluna in range(3):\n        print(linha, coluna)",
+      exercise:"Use ciclos aninhados para imprimir uma tabuada\ncompleta de 1 a 5 (cada numero vezes 1 a 5).",
+      hint:'for i in range(1, 6):\n    for j in range(1, 6):\n        print(i, "x", j, "=", i * j)\n    print("---")',
+      ok: c => (c.match(/for /g)||[]).length >= 2 && c.includes("print(") },
+  ],
+  especialista: [
+    { id:"py9", title:"Classes e OOP", emoji:"🏗️", xp:60,
+      theory:"Classes definem estruturas com comportamentos.\n\nclass Carro:\n    def __init__(self, marca, ano):\n        self.marca = marca\n        self.ano = ano\n    def info(self):\n        return self.marca + \" \" + str(self.ano)\n\nc = Carro(\"Toyota\", 2023)\nprint(c.info())",
+      exercise:"Crie uma classe Pessoa com nome e idade.\nAdicione metodo apresentar().\nCrie 2 instancias e mostre-as.",
+      hint:'class Pessoa:\n    def __init__(self, nome, idade):\n        self.nome = nome\n        self.idade = idade\n    def apresentar(self):\n        return "Ola, sou " + self.nome\n\np1 = Pessoa("Ana", 28)\nprint(p1.apresentar())',
+      ok: c => c.includes("class ") && c.includes("def ") && c.includes("self") },
+    { id:"py10", title:"Try / Except", emoji:"🛡️", xp:55,
+      theory:"try/except captura erros sem travar o programa.\n\ntry:\n    num = int(input(\"Digite um numero: \"))\n    resultado = 10 / num\n    print(\"Resultado:\", resultado)\nexcept ValueError:\n    print(\"Isso nao e um numero!\")\nexcept ZeroDivisionError:\n    print(\"Nao pode dividir por zero!\")",
+      exercise:"Pede dois numeros e divide o 1 pelo 2.\nTrate ValueError e ZeroDivisionError.",
+      hint:'try:\n    a = float(input("Numero 1: "))\n    b = float(input("Numero 2: "))\n    print("Resultado:", a / b)\nexcept ValueError:\n    print("Digite apenas numeros!")\nexcept ZeroDivisionError:\n    print("Divisao por zero!")',
+      ok: c => c.includes("try:") && c.includes("except") && c.includes("input(") },
+    { id:"py25", title:"Heranca", emoji:"🧬", xp:60,
+      theory:"Uma classe pode herdar atributos e metodos de outra.\n\nclass Animal:\n    def __init__(self, nome):\n        self.nome = nome\n    def som(self):\n        return \"...\"\n\nclass Cao(Animal):\n    def som(self):\n        return \"Au au!\"\n\nc = Cao(\"Rex\")\nprint(c.nome, c.som())",
+      exercise:"Crie uma classe Veiculo com metodo mover().\nCrie uma classe Bicicleta que herda de Veiculo\ne sobrescreve mover(). Teste ambas.",
+      hint:'class Veiculo:\n    def mover(self):\n        return "A mover-se..."\n\nclass Bicicleta(Veiculo):\n    def mover(self):\n        return "A pedalar!"\n\nb = Bicicleta()\nprint(b.mover())',
+      ok: c => c.includes("class ") && c.match(/class\s+\w+\s*\(/) },
+    { id:"py26", title:"Ficheiros: Ler e Escrever", emoji:"📄", xp:55,
+      theory:"O with open() le e escreve ficheiros de forma segura.\n\nwith open(\"dados.txt\", \"w\") as f:\n    f.write(\"Ola mundo!\")\n\nwith open(\"dados.txt\", \"r\") as f:\n    conteudo = f.read()\n    print(conteudo)",
+      exercise:"Escreva codigo que grava 3 linhas num ficheiro\n'notas.txt' e depois le e mostra o conteudo.",
+      hint:'with open("notas.txt", "w") as f:\n    f.write("Linha 1\\n")\n    f.write("Linha 2\\n")\n\nwith open("notas.txt", "r") as f:\n    print(f.read())',
+      ok: c => c.includes("open(") && c.includes("with ") },
+    { id:"py27", title:"Funcoes Lambda", emoji:"λ", xp:55,
+      theory:"Lambda cria funcoes pequenas e anonimas.\n\ndobro = lambda x: x * 2\nprint(dobro(5))   # 10\n\nsoma = lambda a, b: a + b\nprint(soma(3, 4))",
+      exercise:"Crie uma funcao lambda que calcule o quadrado\nde um numero e outra que verifique se e par.\nTeste as duas.",
+      hint:'quadrado = lambda x: x ** 2\ne_par = lambda x: x % 2 == 0\nprint(quadrado(6))\nprint(e_par(6))',
+      ok: c => c.includes("lambda") },
+    { id:"py28", title:"Map e Filter", emoji:"🧭", xp:60,
+      theory:"map() aplica uma funcao a cada item. filter() escolhe itens.\n\nnumeros = [1, 2, 3, 4, 5]\ndobros = list(map(lambda x: x * 2, numeros))\npares = list(filter(lambda x: x % 2 == 0, numeros))\nprint(dobros, pares)",
+      exercise:"Tenha uma lista de 6 numeros.\nUse map() para dobrar todos.\nUse filter() para manter apenas os maiores que 5.",
+      hint:'nums = [1, 2, 3, 4, 5, 6]\ndobros = list(map(lambda x: x * 2, nums))\nmaiores = list(filter(lambda x: x > 5, dobros))\nprint(dobros)\nprint(maiores)',
+      ok: c => (c.includes("map(") || c.includes("filter(")) && c.includes("lambda") },
+    { id:"py29", title:"Args e Kwargs", emoji:"🎁", xp:55,
+      theory:"*args recebe varios argumentos, **kwargs recebe pares chave-valor.\n\ndef somar_tudo(*args):\n    return sum(args)\n\ndef mostrar(**kwargs):\n    for k, v in kwargs.items():\n        print(k, \"=\", v)\n\nprint(somar_tudo(1, 2, 3))\nmostrar(nome=\"Ana\", idade=20)",
+      exercise:"Crie uma funcao que aceite *args e devolva a media.\nCrie outra com **kwargs que mostre todos os pares\nrecebidos.",
+      hint:'def media(*args):\n    return sum(args) / len(args)\n\ndef info(**kwargs):\n    for chave, valor in kwargs.items():\n        print(chave, valor)\n\nprint(media(4, 8, 6))\ninfo(cidade="Lisboa", pais="Portugal")',
+      ok: c => c.includes("*args") || c.includes("**kwargs") },
+    { id:"py30", title:"Modulo datetime", emoji:"📅", xp:55,
+      theory:"O modulo datetime trabalha com datas e horas.\n\nfrom datetime import datetime\n\nagora = datetime.now()\nprint(agora.year, agora.month, agora.day)\nprint(agora.strftime(\"%d/%m/%Y\"))",
+      exercise:"Importe datetime e mostre a data e hora atuais\nformatadas como DD/MM/AAAA HH:MM.",
+      hint:'from datetime import datetime\n\nagora = datetime.now()\nprint(agora.strftime("%d/%m/%Y %H:%M"))',
+      ok: c => c.includes("datetime") && c.includes("import") },
+    { id:"py31", title:"Recursividade", emoji:"🌀", xp:60,
+      theory:"Uma funcao recursiva chama-se a si propria ate atingir um caso base.\n\ndef fatorial(n):\n    if n <= 1:\n        return 1\n    return n * fatorial(n - 1)\n\nprint(fatorial(5))  # 120",
+      exercise:"Escreva uma funcao recursiva fibonacci(n)\nque devolva o n-esimo numero de Fibonacci.\nMostre os primeiros 8 valores.",
+      hint:'def fibonacci(n):\n    if n <= 1:\n        return n\n    return fibonacci(n - 1) + fibonacci(n - 2)\n\nfor i in range(8):\n    print(fibonacci(i))',
+      ok: c => c.includes("def ") && c.match(/return[^\\n]*\w+\s*\(/) },
+    { id:"py32", title:"Trabalhar com JSON", emoji:"🗂️", xp:60,
+      theory:"JSON e um formato comum para trocar dados.\n\nimport json\n\ndados = {\"nome\": \"Ana\", \"idade\": 25}\ntexto = json.dumps(dados)\nprint(texto)\nde_volta = json.loads(texto)\nprint(de_volta[\"nome\"])",
+      exercise:"Crie um dicionario com dados de um produto.\nConverta-o para JSON com json.dumps().\nDepois converta de volta com json.loads().",
+      hint:'import json\n\nproduto = {"nome": "Teclado", "preco": 49.9}\ntexto = json.dumps(produto)\nprint(texto)\nvolta = json.loads(texto)\nprint(volta["nome"])',
+      ok: c => c.includes("json.") && c.includes("import") },
+  ],
+  mestre: [
+    { id:"py11", title:"Decorators", emoji:"✨", xp:80,
+      theory:"Decorators modificam o comportamento de funcoes.\n\ndef log(func):\n    def wrapper(*args):\n        print(\"Chamando:\", func.__name__)\n        return func(*args)\n    return wrapper\n\n@log\ndef somar(a, b):\n    return a + b\n\nprint(somar(2, 3))",
+      exercise:"Crie um decorator 'log' que imprime o nome da funcao antes de executar.\nAplique em 2 funcoes diferentes.",
+      hint:'def log(func):\n    def wrapper(*args):\n        print("Chamando:", func.__name__)\n        return func(*args)\n    return wrapper\n\n@log\ndef saudar(nome):\n    return "Ola " + nome\n\n@log\ndef somar(a, b):\n    return a + b\n\nprint(saudar("Ana"))\nprint(somar(2, 3))',
+      ok: c => c.includes("def ") && c.includes("wrapper") && c.includes("@") },
+    { id:"py12", title:"Generators", emoji:"⚡", xp:90,
+      theory:"Generators produzem valores sob demanda.\n\ndef fibonacci():\n    a, b = 0, 1\n    while True:\n        yield a\n        a, b = b, a + b\n\ngen = fibonacci()\nfor _ in range(8):\n    print(next(gen), end=\" \")\n# 0 1 1 2 3 5 8 13",
+      exercise:"Crie um generator quadrados(n) que produza\nos quadrados de 1 ate N.\nUse para mostrar os quadrados de 1 a 10.",
+      hint:'def quadrados(n):\n    for i in range(1, n + 1):\n        yield i ** 2\n\nfor q in quadrados(10):\n    print(q)',
+      ok: c => c.includes("def ") && c.includes("yield") && c.includes("for ") },
+    { id:"py33", title:"Context Managers", emoji:"🔒", xp:70,
+      theory:"O 'with' garante que recursos sao libertados corretamente.\nPodes criar o teu proprio context manager com uma classe\nque tenha __enter__ e __exit__.\n\nclass Cronometro:\n    def __enter__(self):\n        print(\"Iniciar\")\n        return self\n    def __exit__(self, *args):\n        print(\"Terminar\")\n\nwith Cronometro():\n    print(\"A trabalhar...\")",
+      exercise:"Crie uma classe Recurso com __enter__ e __exit__\nque imprimam mensagens de abertura e fecho.\nUse-a com 'with'.",
+      hint:'class Recurso:\n    def __enter__(self):\n        print("Recurso aberto")\n        return self\n    def __exit__(self, *args):\n        print("Recurso fechado")\n\nwith Recurso() as r:\n    print("A usar o recurso")',
+      ok: c => c.includes("__enter__") && c.includes("__exit__") && c.includes("with ") },
+    { id:"py34", title:"Iteradores Personalizados", emoji:"🔁", xp:75,
+      theory:"Uma classe pode ser iteravel implementando __iter__ e __next__.\n\nclass Contador:\n    def __init__(self, limite):\n        self.n = 0\n        self.limite = limite\n    def __iter__(self):\n        return self\n    def __next__(self):\n        if self.n >= self.limite:\n            raise StopIteration\n        self.n += 1\n        return self.n\n\nfor x in Contador(5):\n    print(x)",
+      exercise:"Crie uma classe ContadorRegressivo(n) que seja\niteravel e conte de n ate 1. Use-a num for.",
+      hint:'class ContadorRegressivo:\n    def __init__(self, n):\n        self.n = n\n    def __iter__(self):\n        return self\n    def __next__(self):\n        if self.n <= 0:\n            raise StopIteration\n        atual = self.n\n        self.n -= 1\n        return atual\n\nfor x in ContadorRegressivo(5):\n    print(x)',
+      ok: c => c.includes("__iter__") && c.includes("__next__") },
+    { id:"py35", title:"Async/Await Basico", emoji:"⏱️", xp:75,
+      theory:"async/await permite escrever codigo assincrono.\n\nimport asyncio\n\nasync def dizer_ola():\n    await asyncio.sleep(1)\n    print(\"Ola apos 1 segundo\")\n\nasyncio.run(dizer_ola())",
+      exercise:"Crie uma funcao assincrona contar() que espera\n1 segundo e depois imprime 'Pronto!'.\nExecute-a com asyncio.run().",
+      hint:'import asyncio\n\nasync def contar():\n    await asyncio.sleep(1)\n    print("Pronto!")\n\nasyncio.run(contar())',
+      ok: c => c.includes("async def") && c.includes("await") },
+    { id:"py36", title:"Testes Unitarios", emoji:"🧪", xp:75,
+      theory:"O modulo unittest ajuda a testar se o codigo funciona.\n\nimport unittest\n\ndef somar(a, b):\n    return a + b\n\nclass TestSoma(unittest.TestCase):\n    def test_soma(self):\n        self.assertEqual(somar(2, 3), 5)\n\nunittest.main()",
+      exercise:"Crie uma funcao dobro(x) e uma classe de teste\ncom unittest.TestCase que verifique dobro(4) == 8\nusando assertEqual.",
+      hint:'import unittest\n\ndef dobro(x):\n    return x * 2\n\nclass TestDobro(unittest.TestCase):\n    def test_dobro(self):\n        self.assertEqual(dobro(4), 8)',
+      ok: c => c.includes("unittest") && c.includes("assertEqual") },
+    { id:"py37", title:"Expressoes Regulares", emoji:"🔍", xp:75,
+      theory:"O modulo re procura padroes em texto.\n\nimport re\n\ntexto = \"O meu email e ana@email.com\"\nresultado = re.search(r\"[\\w.]+@[\\w.]+\", texto)\nif resultado:\n    print(resultado.group())",
+      exercise:"Use re.findall() para encontrar todos os numeros\nnuma frase que contenha varios numeros misturados\ncom texto.",
+      hint:'import re\n\ntexto = "Tenho 3 gatos e 2 caes, num total de 5 animais"\nnumeros = re.findall(r"\\d+", texto)\nprint(numeros)',
+      ok: c => c.includes("import re") && c.includes("re.") },
+    { id:"py38", title:"Polimorfismo", emoji:"🎭", xp:75,
+      theory:"Polimorfismo permite que objetos de classes diferentes\nrespondam ao mesmo metodo de formas diferentes.\n\nclass Gato:\n    def som(self):\n        return \"Miau\"\n\nclass Cao:\n    def som(self):\n        return \"Au au\"\n\nfor animal in [Gato(), Cao()]:\n    print(animal.som())",
+      exercise:"Crie 3 classes diferentes (ex: Circulo, Quadrado, Triangulo)\ncada uma com um metodo area(). Percorra uma lista\ncom uma instancia de cada e imprima as areas.",
+      hint:'class Circulo:\n    def __init__(self, r):\n        self.r = r\n    def area(self):\n        return 3.14 * self.r ** 2\n\nclass Quadrado:\n    def __init__(self, lado):\n        self.lado = lado\n    def area(self):\n        return self.lado ** 2\n\nfor forma in [Circulo(3), Quadrado(4)]:\n    print(forma.area())',
+      ok: c => (c.match(/class /g)||[]).length >= 2 && c.includes("def ") && c.includes("for ") },
+    { id:"py39", title:"Modulos Proprios", emoji:"📦", xp:70,
+      theory:"Podes organizar codigo em varios ficheiros e importar entre eles.\n\n# ficheiro utils.py\ndef saudar(nome):\n    return \"Ola \" + nome\n\n# ficheiro main.py\nfrom utils import saudar\nprint(saudar(\"Ana\"))\n\nEm projetos maiores isto evita repetir codigo.",
+      exercise:"Escreva um exemplo com duas 'secoes' comentadas\nsimulando dois ficheiros: um modulo com 2 funcoes\nuteis, e um main.py que importa e usa ambas.",
+      hint:'# utils.py\ndef somar(a, b):\n    return a + b\n\ndef media(lista):\n    return sum(lista) / len(lista)\n\n# main.py\nfrom utils import somar, media\nprint(somar(2, 3))\nprint(media([1, 2, 3]))',
+      ok: c => c.includes("from ") && c.includes("import") && c.includes("def ") },
+    { id:"py40", title:"Avaliacao Final", emoji:"🏆", xp:150, final:true,
+      theory:"Chegou o momento de aplicar tudo o que aprendeste!\n\nEste desafio final combina: variaveis, input, condicionais,\nciclos, funcoes, listas ou dicionarios, tratamento de erros\ncom try/except e classes.\n\nNao existe apenas uma solucao certa — usa o que aprendeste\nao longo do curso para resolver o problema.",
+      exercise:"Cria um pequeno 'Gestor de Tarefas' em Python:\n1. Uma classe Tarefa com nome e concluida (bool)\n2. Uma lista para guardar varias tarefas\n3. Uma funcao para adicionar tarefas a lista\n4. Um ciclo que percorre e mostra todas as tarefas\n5. Trata com try/except o caso de um input invalido\n   (ex: pedir um numero ao utilizador)",
+      hint:'class Tarefa:\n    def __init__(self, nome):\n        self.nome = nome\n        self.concluida = False\n\ntarefas = []\n\ndef adicionar_tarefa(nome):\n    tarefas.append(Tarefa(nome))\n\nadicionar_tarefa("Estudar Python")\nadicionar_tarefa("Fazer exercicio")\n\ntry:\n    n = int(input("Quantas tarefas queres ver? "))\nexcept ValueError:\n    n = len(tarefas)\n\nfor t in tarefas[:n]:\n    estado = "OK" if t.concluida else "Pendente"\n    print(t.nome, "-", estado)',
+      ok: c => c.includes("class ") && c.includes("def ") && c.includes("try:") && c.includes("except") && (c.includes("for ") || c.includes("while ")) && c.includes("if ") && (c.includes("[") || c.includes("append(")) },
+  ],
+};
+
+const HTML_LESSONS = {
+  iniciante: [
+    { id:"h1", title:"Estrutura Basica", emoji:"🏗️", xp:20, isHtml:true,
+      theory:"Todo site HTML comeca com esta estrutura:\n\n<!DOCTYPE html>\n<html>\n  <head>\n    <title>Minha Pagina</title>\n  </head>\n  <body>\n    <h1>Ola Mundo!</h1>\n    <p>Bem-vindo ao HTML.</p>\n  </body>\n</html>",
+      exercise:"Cria uma pagina HTML com:\n- Titulo na aba: Minha Primeira Pagina\n- Um h1 com o teu nome\n- Um paragrafo dizendo o que estas a aprender",
+      hint:'<!DOCTYPE html>\n<html>\n  <head>\n    <title>Minha Primeira Pagina</title>\n  </head>\n  <body>\n    <h1>Joao Silva</h1>\n    <p>Estou a aprender HTML!</p>\n  </body>\n</html>',
+      ok: c => c.includes("<html") && c.includes("<h1") && c.includes("<p") },
+    { id:"h2", title:"Titulos e Texto", emoji:"📝", xp:25, isHtml:true,
+      theory:"HTML tem 6 niveis de titulos e tags para texto:\n\n<h1>Titulo Principal</h1>\n<h2>Subtitulo</h2>\n<h3>Seccao</h3>\n<p>Paragrafo normal</p>\n<strong>Negrito</strong>\n<em>Italico</em>",
+      exercise:"Cria uma pagina sobre ti com:\n- h1 com o teu nome\n- h2 Sobre Mim\n- Paragrafo com negrito\n- h2 Hobbies\n- Lista dos hobbies",
+      hint:'<h1>Maria</h1>\n<h2>Sobre Mim</h2>\n<p>Sou <strong>estudante</strong>!</p>\n<h2>Hobbies</h2>\n<ul>\n  <li>Musica</li>\n  <li>Leitura</li>\n</ul>',
+      ok: c => c.includes("<h1") && c.includes("<h2") && c.includes("<p") },
+    { id:"h3", title:"Links e Imagens", emoji:"🔗", xp:30, isHtml:true,
+      theory:"Links e imagens conectam e ilustram o conteudo:\n\n<!-- Link -->\n<a href=\"https://google.com\">Ir ao Google</a>\n\n<!-- Imagem -->\n<img src=\"foto.jpg\" alt=\"Descricao\" width=\"300\">",
+      exercise:"Cria uma pagina com:\n- Um link para o teu site favorito\n- Uma imagem usando URL publica\n- Um paragrafo descrevendo a imagem",
+      hint:'<p><a href="https://wikipedia.org">Visitar Wikipedia</a></p>\n<img src="https://picsum.photos/300/200" alt="Imagem" width="300">\n<p>Esta e uma imagem de exemplo.</p>',
+      ok: c => c.includes("<a ") && c.includes("href=") },
+    { id:"h4", title:"CSS Estilos", emoji:"🎨", xp:40, isHtml:true,
+      theory:"CSS define a aparencia visual do HTML:\n\n<style>\n  body {\n    background-color: #1a1a2e;\n    color: white;\n    font-family: Arial;\n  }\n  h1 {\n    color: #7ee8a2;\n    text-align: center;\n  }\n  p {\n    font-size: 18px;\n  }\n</style>",
+      exercise:"Cria uma pagina com CSS:\n- Fundo escuro\n- Titulo colorido e centrado\n- Paragrafo com fonte maior\n- Uma cor de destaque a tua escolha",
+      hint:'<style>\n  body { background: #0f1117; color: white; font-family: sans-serif; }\n  h1 { color: #7eb8f8; text-align: center; }\n  p { font-size: 18px; }\n</style>\n<h1>Minha Pagina</h1>\n<p>Com estilo!</p>',
+      ok: c => c.includes("<style") && c.includes("color") && (c.includes("<h1") || c.includes("<p")) },
+    { id:"h5", title:"Formularios", emoji:"📋", xp:45, isHtml:true,
+      theory:"Formularios recolhem dados do utilizador:\n\n<form>\n  <label>Nome:</label>\n  <input type=\"text\" placeholder=\"O teu nome\">\n\n  <label>Email:</label>\n  <input type=\"email\">\n\n  <textarea rows=\"4\"></textarea>\n\n  <button type=\"submit\">Enviar</button>\n</form>",
+      exercise:"Cria um formulario de contacto com:\n- Campo nome\n- Campo email\n- Area de mensagem\n- Botao enviar\nAdiciona CSS para ficar bonito!",
+      hint:'<style>\n  form { max-width:400px; margin:20px auto; }\n  input, textarea { width:100%; padding:8px; margin:6px 0; }\n  button { background:#52b788; color:white; padding:10px 20px; border:none; cursor:pointer; }\n</style>\n<form>\n  <label>Nome:</label><input type="text">\n  <label>Email:</label><input type="email">\n  <label>Mensagem:</label><textarea rows="4"></textarea>\n  <button>Enviar</button>\n</form>',
+      ok: c => c.includes("<form") && c.includes("<input") && c.includes("<button") },
+    { id:"h10", title:"Listas HTML", emoji:"📃", xp:30, isHtml:true,
+      theory:"Existem listas ordenadas e nao ordenadas:\n\n<ul>\n  <li>Maca</li>\n  <li>Banana</li>\n</ul>\n\n<ol>\n  <li>Primeiro passo</li>\n  <li>Segundo passo</li>\n</ol>",
+      exercise:"Cria uma pagina com:\n- Uma lista nao ordenada (ul) com 3 comidas favoritas\n- Uma lista ordenada (ol) com 3 passos de uma receita",
+      hint:'<h2>Comidas favoritas</h2>\n<ul>\n  <li>Pizza</li>\n  <li>Sushi</li>\n  <li>Gelado</li>\n</ul>\n<h2>Como fazer um cha</h2>\n<ol>\n  <li>Ferver agua</li>\n  <li>Adicionar saqueta de cha</li>\n  <li>Esperar 3 minutos</li>\n</ol>',
+      ok: c => (c.includes("<ul") || c.includes("<ol")) && c.includes("<li") },
+    { id:"h11", title:"Tabelas HTML", emoji:"📊", xp:35, isHtml:true,
+      theory:"Tabelas organizam dados em linhas e colunas:\n\n<table>\n  <tr>\n    <th>Nome</th>\n    <th>Idade</th>\n  </tr>\n  <tr>\n    <td>Ana</td>\n    <td>25</td>\n  </tr>\n</table>",
+      exercise:"Cria uma tabela com cabecalho (Nome, Cidade, Idade)\ne pelo menos 3 linhas de dados de pessoas diferentes.",
+      hint:'<table border="1">\n  <tr><th>Nome</th><th>Cidade</th><th>Idade</th></tr>\n  <tr><td>Ana</td><td>Lisboa</td><td>25</td></tr>\n  <tr><td>Bruno</td><td>Porto</td><td>30</td></tr>\n  <tr><td>Carlos</td><td>Faro</td><td>22</td></tr>\n</table>',
+      ok: c => c.includes("<table") && c.includes("<tr") && c.includes("<td") },
+    { id:"h12", title:"Divs e Spans", emoji:"📦", xp:35, isHtml:true,
+      theory:"div e span agrupam conteudo para estilizar ou organizar:\n\n<div class=\"caixa\">\n  <p>Este e um <span style=\"color:red\">texto colorido</span> dentro de um paragrafo.</p>\n</div>\n\ndiv ocupa a linha toda, span fica em linha com o texto.",
+      exercise:"Cria uma div com uma classe que tenha fundo colorido\ne padding, contendo um titulo e um paragrafo com\numa palavra destacada usando span.",
+      hint:'<style>\n  .caixa { background:#1e2535; padding:16px; border-radius:8px; color:white; }\n</style>\n<div class="caixa">\n  <h2>Titulo</h2>\n  <p>Este texto tem uma <span style="color:#7eb8f8;">palavra especial</span>.</p>\n</div>',
+      ok: c => c.includes("<div") && c.includes("<span") },
+    { id:"h13", title:"Cores e Unidades CSS", emoji:"🌈", xp:35, isHtml:true,
+      theory:"CSS aceita cores em varios formatos e medidas em varias unidades:\n\ncor { color: red; }\ncor2 { color: #7eb8f8; }\ncor3 { color: rgb(126, 184, 248); }\n\ntamanho { width: 200px; }\ntamanho2 { width: 50%; }",
+      exercise:"Cria 3 caixas (divs) com cores diferentes:\numa usando nome de cor, outra hexadecimal,\ne outra usando rgb(). Da-lhes tamanhos diferentes.",
+      hint:'<style>\n  .a { background: tomato; width: 100px; height: 60px; }\n  .b { background: #7eb8f8; width: 150px; height: 60px; }\n  .c { background: rgb(126, 232, 162); width: 50%; height: 60px; }\n</style>\n<div class="a"></div>\n<div class="b"></div>\n<div class="c"></div>',
+      ok: c => c.includes("<style") && (c.includes("rgb(") || c.includes("#")) },
+    { id:"h14", title:"Box Model", emoji:"📐", xp:40, isHtml:true,
+      theory:"Cada elemento HTML e uma caixa com margin, border, padding e conteudo:\n\n.caixa {\n  margin: 20px;\n  border: 2px solid #333;\n  padding: 15px;\n  width: 200px;\n}\n\nmargin = espaco fora, padding = espaco dentro.",
+      exercise:"Cria uma caixa com margin, border e padding\ndiferentes, contendo algum texto, para veres\nclaramente o efeito de cada propriedade.",
+      hint:'<style>\n  .caixa {\n    margin: 24px;\n    border: 3px solid #7eb8f8;\n    padding: 20px;\n    background: #111520;\n    color: white;\n  }\n</style>\n<div class="caixa">Conteudo dentro da caixa</div>',
+      ok: c => c.includes("margin") && c.includes("padding") && c.includes("border") },
+  ],
+  medio: [
+    { id:"h6", title:"Flexbox Layout", emoji:"📐", xp:50, isHtml:true,
+      theory:"Flexbox organiza elementos lado a lado:\n\n<style>\n  .container {\n    display: flex;\n    gap: 16px;\n    flex-wrap: wrap;\n  }\n  .card {\n    background: #1e2535;\n    padding: 20px;\n    border-radius: 10px;\n    width: 200px;\n  }\n</style>",
+      exercise:"Cria 3 cards com Flexbox:\n- Cada card com titulo e descricao\n- Cards lado a lado\n- Com espacamento e bordas arredondadas",
+      hint:'<style>\n  .flex { display:flex; gap:16px; padding:20px; flex-wrap:wrap; }\n  .card { background:#1e2535; padding:20px; border-radius:12px; color:white; width:160px; }\n  h3 { color:#7eb8f8; }\n</style>\n<div class="flex">\n  <div class="card"><h3>Card 1</h3><p>Descricao</p></div>\n  <div class="card"><h3>Card 2</h3><p>Descricao</p></div>\n  <div class="card"><h3>Card 3</h3><p>Descricao</p></div>\n</div>',
+      ok: c => c.includes("flex") && c.includes("class=") && (c.match(/<div/g)||[]).length >= 3 },
+    { id:"h7", title:"JavaScript no HTML", emoji:"⚡", xp:55, isHtml:true,
+      theory:"JavaScript adiciona interatividade:\n\n<button onclick=\"mudar()\">Clica!</button>\n<p id=\"texto\">Ola!</p>\n\n<script>\n  function mudar() {\n    document.getElementById(\"texto\").innerHTML = \"Mudou!\";\n  }\n<\/script>",
+      exercise:"Cria um contador que:\n- Mostra o numero 0\n- Tem botao +1\n- Incrementa ao clicar\nUsa getElementById e innerHTML",
+      hint:'<h2 id="num">0</h2>\n<button onclick="inc()">+1</button>\n<script>\n  let n = 0;\n  function inc() {\n    n++;\n    document.getElementById("num").innerHTML = n;\n  }\n<\/script>',
+      ok: c => c.includes("<script") && c.includes("function") && c.includes("getElementById") },
+    { id:"h15", title:"Grid Layout", emoji:"🔳", xp:55, isHtml:true,
+      theory:"CSS Grid organiza elementos em linhas e colunas:\n\n<style>\n  .grid {\n    display: grid;\n    grid-template-columns: 1fr 1fr 1fr;\n    gap: 12px;\n  }\n</style>\n<div class=\"grid\">\n  <div>1</div><div>2</div><div>3</div>\n</div>",
+      exercise:"Cria uma galeria com display:grid,\ncom 3 colunas iguais e 6 caixas coloridas\ndentro, com espacamento entre elas.",
+      hint:'<style>\n  .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }\n  .galeria div { background:#7eb8f8; height:80px; border-radius:8px; }\n</style>\n<div class="galeria">\n  <div></div><div></div><div></div>\n  <div></div><div></div><div></div>\n</div>',
+      ok: c => c.includes("display") && c.includes("grid") },
+    { id:"h16", title:"Posicionamento CSS", emoji:"📍", xp:55, isHtml:true,
+      theory:"position controla como um elemento e posicionado:\n\nrelative: relativo a sua posicao normal\nabsolute: relativo ao pai mais proximo posicionado\nfixed: fixo em relacao a janela\n\n.caixa { position: absolute; top: 10px; right: 10px; }",
+      exercise:"Cria um container com position:relative\ne dentro dele uma etiqueta (badge) com\nposition:absolute no canto superior direito.",
+      hint:'<style>\n  .card { position: relative; background:#1e2535; width:220px; height:120px; border-radius:10px; }\n  .badge { position: absolute; top:8px; right:8px; background:#f77f00; padding:4px 10px; border-radius:12px; color:white; font-size:12px; }\n</style>\n<div class="card">\n  <span class="badge">Novo</span>\n</div>',
+      ok: c => c.includes("position") && (c.includes("absolute") || c.includes("relative")) },
+    { id:"h17", title:"Pseudo-classes", emoji:"👆", xp:50, isHtml:true,
+      theory:"Pseudo-classes reagem a estados e pseudo-elementos criam conteudo extra:\n\nbutton:hover { background: blue; }\ninput:focus { border-color: green; }\np::before { content: \"→ \"; }",
+      exercise:"Cria um botao que muda de cor quando o rato\npassa por cima (:hover), e um paragrafo que\ntem um icone antes do texto usando ::before.",
+      hint:'<style>\n  button { background:#52b788; color:white; padding:10px 20px; border:none; border-radius:6px; }\n  button:hover { background:#3d8b66; cursor:pointer; }\n  p::before { content: "⭐ "; }\n</style>\n<button>Passa o rato aqui</button>\n<p>Texto com icone</p>',
+      ok: c => c.includes(":hover") || c.includes("::before") || c.includes("::after") },
+    { id:"h18", title:"Media Queries", emoji:"📱", xp:60, isHtml:true,
+      theory:"Media queries adaptam o layout a diferentes ecras:\n\n@media (max-width: 600px) {\n  .card {\n    width: 100%;\n  }\n}\n\nAssim o site fica responsivo em telemoveis.",
+      exercise:"Cria um layout com cards que ficam lado a lado\nnum ecra largo, mas empilham (width:100%)\nquando o ecra tem menos de 600px de largura.",
+      hint:'<style>\n  .container { display:flex; gap:10px; }\n  .card { background:#1e2535; padding:16px; flex:1; color:white; }\n  @media (max-width: 600px) {\n    .container { flex-direction: column; }\n  }\n</style>\n<div class="container">\n  <div class="card">A</div>\n  <div class="card">B</div>\n</div>',
+      ok: c => c.includes("@media") },
+    { id:"h19", title:"Eventos JavaScript", emoji:"🖱️", xp:55, isHtml:true,
+      theory:"addEventListener liga funcoes a eventos de forma mais limpa que onclick:\n\nconst btn = document.getElementById(\"btn\");\nbtn.addEventListener(\"click\", function() {\n  alert(\"Clicaste!\");\n});",
+      exercise:"Cria um botao e usa addEventListener para\nmudar o texto de um paragrafo quando o botao\nfor clicado.",
+      hint:'<button id="btn">Clica aqui</button>\n<p id="msg">Aguardando...</p>\n<script>\n  document.getElementById("btn").addEventListener("click", function() {\n    document.getElementById("msg").innerHTML = "Clicaste no botao!";\n  });\n<\/script>',
+      ok: c => c.includes("addEventListener") },
+    { id:"h20", title:"Arrays em JavaScript", emoji:"📚", xp:55, isHtml:true,
+      theory:"Arrays guardam listas de valores em JS:\n\nconst frutas = [\"maca\", \"banana\", \"uva\"];\nfrutas.push(\"manga\");\nfrutas.forEach(f => console.log(f));\nconsole.log(frutas.length);",
+      exercise:"Cria um array de tarefas em JavaScript.\nUsa forEach para mostrar cada uma numa lista <ul>\nna pagina, criando os <li> dinamicamente.",
+      hint:'<ul id="lista"></ul>\n<script>\n  const tarefas = ["Estudar", "Praticar", "Descansar"];\n  const ul = document.getElementById("lista");\n  tarefas.forEach(t => {\n    const li = document.createElement("li");\n    li.textContent = t;\n    ul.appendChild(li);\n  });\n<\/script>',
+      ok: c => c.includes("[") && (c.includes("forEach") || c.includes("for (")) && c.includes("<script") },
+    { id:"h21", title:"Condicionais em JavaScript", emoji:"🔀", xp:50, isHtml:true,
+      theory:"if/else em JavaScript funciona como em outras linguagens:\n\nconst idade = 20;\nif (idade >= 18) {\n  console.log(\"Adulto\");\n} else {\n  console.log(\"Menor\");\n}",
+      exercise:"Cria um campo de input para o utilizador escrever\num numero e um botao que verifica e mostra\nse o numero e par ou impar usando if/else.",
+      hint:'<input id="num" type="number">\n<button onclick="verificar()">Verificar</button>\n<p id="resultado"></p>\n<script>\n  function verificar() {\n    const n = Number(document.getElementById("num").value);\n    if (n % 2 === 0) {\n      document.getElementById("resultado").innerHTML = "Par";\n    } else {\n      document.getElementById("resultado").innerHTML = "Impar";\n    }\n  }\n<\/script>',
+      ok: c => c.includes("if (") && c.includes("<script") },
+    { id:"h22", title:"Manipulacao do DOM", emoji:"🌳", xp:60, isHtml:true,
+      theory:"createElement e appendChild criam elementos dinamicamente:\n\nconst novo = document.createElement(\"p\");\nnovo.textContent = \"Sou novo!\";\ndocument.body.appendChild(novo);",
+      exercise:"Cria um botao 'Adicionar' que, ao ser clicado,\ncria um novo elemento <li> com texto e o\nadiciona a uma lista <ul> ja existente na pagina.",
+      hint:'<ul id="lista"></ul>\n<button onclick="adicionar()">Adicionar</button>\n<script>\n  let contador = 1;\n  function adicionar() {\n    const li = document.createElement("li");\n    li.textContent = "Item " + contador;\n    contador++;\n    document.getElementById("lista").appendChild(li);\n  }\n<\/script>',
+      ok: c => c.includes("createElement") && c.includes("appendChild") },
+  ],
+  especialista: [
+    { id:"h8", title:"CSS Animacoes", emoji:"🎬", xp:65, isHtml:true,
+      theory:"CSS pode criar animacoes suaves:\n\n<style>\n  @keyframes pulsar {\n    0% { transform: scale(1); }\n    50% { transform: scale(1.1); }\n    100% { transform: scale(1); }\n  }\n  .btn-ani {\n    animation: pulsar 1.5s infinite;\n  }\n</style>",
+      exercise:"Cria 2 animacoes CSS:\n- Um botao que pulsa\n- Um texto que aparece gradualmente (fadeIn)",
+      hint:'<style>\n  @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }\n  @keyframes pulsar { 0%,100% { transform:scale(1) } 50% { transform:scale(1.1) } }\n  .fade { animation: fadeIn 2s; }\n  .pulsar { animation: pulsar 1.5s infinite; padding:10px 20px; cursor:pointer; }\n</style>\n<p class="fade">Aparecendo devagar...</p>\n<button class="pulsar">Clica!</button>',
+      ok: c => c.includes("@keyframes") && c.includes("animation") },
+    { id:"h23", title:"Local Storage", emoji:"💾", xp:65, isHtml:true,
+      theory:"localStorage guarda dados no navegador entre visitas:\n\nlocalStorage.setItem(\"nome\", \"Ana\");\nconst nome = localStorage.getItem(\"nome\");\nconsole.log(nome);\nlocalStorage.removeItem(\"nome\");",
+      exercise:"Cria um input e um botao 'Guardar'.\nAo clicar, guarda o valor no localStorage\ncom a chave 'nota', e mostra-o na pagina\nquando o botao 'Carregar' for clicado.",
+      hint:'<input id="nota" placeholder="Escreve algo">\n<button onclick="guardar()">Guardar</button>\n<button onclick="carregar()">Carregar</button>\n<p id="saida"></p>\n<script>\n  function guardar() {\n    localStorage.setItem("nota", document.getElementById("nota").value);\n  }\n  function carregar() {\n    document.getElementById("saida").textContent = localStorage.getItem("nota");\n  }\n<\/script>',
+      ok: c => c.includes("localStorage") },
+    { id:"h24", title:"Validacao de Formularios", emoji:"✅", xp:60, isHtml:true,
+      theory:"HTML5 permite validar campos automaticamente:\n\n<input type=\"email\" required>\n<input type=\"text\" minlength=\"3\" required>\n<input type=\"number\" min=\"0\" max=\"100\">\n\nO atributo 'required' impede envio se vazio.",
+      exercise:"Cria um formulario com um campo de nome\n(required, minlength 3) e um campo de email\n(required, type email), com botao de envio.",
+      hint:'<form onsubmit="return false;">\n  <label>Nome:</label>\n  <input type="text" required minlength="3">\n  <label>Email:</label>\n  <input type="email" required>\n  <button type="submit">Enviar</button>\n</form>',
+      ok: c => c.includes("required") && c.includes("<form") },
+    { id:"h25", title:"Variaveis CSS", emoji:"🎛️", xp:60, isHtml:true,
+      theory:"CSS variaveis (custom properties) guardam valores reutilizaveis:\n\n:root {\n  --cor-principal: #7eb8f8;\n  --espaco: 16px;\n}\n\n.card {\n  color: var(--cor-principal);\n  padding: var(--espaco);\n}",
+      exercise:"Define pelo menos 2 variaveis CSS em :root\n(uma cor e um espacamento) e usa-as em\npelo menos 2 elementos diferentes com var().",
+      hint:':root {\n  --cor: #a855f7;\n  --gap: 14px;\n}\n<style>\n  .a { color: var(--cor); padding: var(--gap); }\n  .b { border: 2px solid var(--cor); margin: var(--gap); }\n</style>\n<div class="a">Texto A</div>\n<div class="b">Texto B</div>',
+      ok: c => c.includes("--") && c.includes("var(") },
+    { id:"h26", title:"Transicoes CSS", emoji:"🌊", xp:55, isHtml:true,
+      theory:"transition anima mudancas de propriedades suavemente:\n\n.btn {\n  background: #52b788;\n  transition: background 0.3s ease;\n}\n.btn:hover {\n  background: #3d8b66;\n}",
+      exercise:"Cria um botao que muda de tamanho e cor\nsuavemente ao passar o rato, usando\ntransition e :hover.",
+      hint:'<style>\n  .btn { background:#52b788; color:white; padding:10px 20px; border:none; border-radius:8px; transition: all 0.3s ease; }\n  .btn:hover { background:#f77f00; transform: scale(1.1); }\n</style>\n<button class="btn">Passa o rato</button>',
+      ok: c => c.includes("transition") },
+    { id:"h27", title:"Funcoes e Callbacks", emoji:"🔁", xp:65, isHtml:true,
+      theory:"Uma funcao pode receber outra funcao como argumento (callback):\n\nfunction processar(nome, callback) {\n  const resultado = \"Ola \" + nome;\n  callback(resultado);\n}\n\nprocessar(\"Ana\", function(msg) {\n  console.log(msg);\n});",
+      exercise:"Cria uma funcao saudar(nome, callback) que\nconstroi uma mensagem e a passa para o callback,\nque deve mostrar a mensagem num elemento da pagina.",
+      hint:'<p id="saida"></p>\n<script>\n  function saudar(nome, callback) {\n    const msg = "Ola, " + nome + "!";\n    callback(msg);\n  }\n  saudar("Maria", function(m) {\n    document.getElementById("saida").textContent = m;\n  });\n<\/script>',
+      ok: c => c.includes("function") && c.includes("callback") },
+    { id:"h28", title:"JSON em JavaScript", emoji:"🗃️", xp:65, isHtml:true,
+      theory:"JSON.stringify converte objetos em texto, JSON.parse faz o inverso:\n\nconst obj = { nome: \"Ana\", idade: 25 };\nconst texto = JSON.stringify(obj);\nconsole.log(texto);\nconst objDeVolta = JSON.parse(texto);\nconsole.log(objDeVolta.nome);",
+      exercise:"Cria um objeto JavaScript com dados de um produto.\nConverte-o para texto com JSON.stringify e\nmostra o texto na pagina.",
+      hint:'<p id="saida"></p>\n<script>\n  const produto = { nome: "Rato", preco: 15.5 };\n  const texto = JSON.stringify(produto);\n  document.getElementById("saida").textContent = texto;\n<\/script>',
+      ok: c => c.includes("JSON.stringify") || c.includes("JSON.parse") },
+    { id:"h29", title:"HTML5 Semantico", emoji:"🏷️", xp:55, isHtml:true,
+      theory:"Tags semanticas descrevem o significado do conteudo:\n\n<header>Cabecalho</header>\n<nav>Menu</nav>\n<main>\n  <section>\n    <article>Artigo</article>\n  </section>\n</main>\n<footer>Rodape</footer>",
+      exercise:"Cria a estrutura de uma pagina usando\nheader, nav, main, section e footer,\ncom algum conteudo simples em cada.",
+      hint:'<header><h1>Meu Site</h1></header>\n<nav><a href="#">Home</a> | <a href="#">Sobre</a></nav>\n<main>\n  <section>\n    <h2>Bem-vindo</h2>\n    <p>Conteudo principal aqui.</p>\n  </section>\n</main>\n<footer><p>© 2026 Meu Site</p></footer>',
+      ok: c => c.includes("<header") && c.includes("<main") && c.includes("<footer") },
+    { id:"h30", title:"Acessibilidade Web", emoji:"♿", xp:60, isHtml:true,
+      theory:"Acessibilidade garante que todos possam usar o site:\n\n<img src=\"foto.jpg\" alt=\"Descricao da imagem\">\n<label for=\"email\">Email:</label>\n<input id=\"email\" type=\"email\" aria-label=\"Email\">\n<button aria-label=\"Fechar\">X</button>",
+      exercise:"Cria um pequeno formulario acessivel:\ncada input deve ter um label associado (for/id)\ne uma imagem com atributo alt descritivo.",
+      hint:'<img src="https://picsum.photos/200" alt="Paisagem de montanhas">\n<form>\n  <label for="nome">Nome:</label>\n  <input id="nome" type="text">\n  <label for="email">Email:</label>\n  <input id="email" type="email">\n</form>',
+      ok: c => c.includes("alt=") && c.includes("label") },
+    { id:"h31", title:"SVG Basico", emoji:"🖼️", xp:60, isHtml:true,
+      theory:"SVG desenha graficos vetoriais diretamente em HTML:\n\n<svg width=\"100\" height=\"100\">\n  <circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"#7eb8f8\" />\n  <rect x=\"10\" y=\"10\" width=\"30\" height=\"30\" fill=\"orange\" />\n</svg>",
+      exercise:"Cria um SVG com pelo menos um circulo\ne um retangulo, cada um com uma cor diferente.",
+      hint:'<svg width="200" height="120">\n  <circle cx="50" cy="60" r="40" fill="#52b788" />\n  <rect x="110" y="20" width="70" height="70" fill="#f77f00" />\n</svg>',
+      ok: c => c.includes("<svg") && (c.includes("<circle") || c.includes("<rect")) },
+  ],
+  mestre: [
+    { id:"h9", title:"Fetch API", emoji:"🌐", xp:80, isHtml:true,
+      theory:"Fetch busca dados de APIs externas:\n\nasync function buscar() {\n  const res = await fetch(\"https://api.com/dados\");\n  const data = await res.json();\n  document.getElementById(\"resultado\").innerHTML = data.nome;\n}",
+      exercise:"Cria uma pagina com botao Buscar Piada.\nBusca de: https://official-joke-api.appspot.com/random_joke\nMostra setup e punchline na pagina.",
+      hint:'<div id="piada">Clica para ver uma piada!</div>\n<button onclick="buscar()">Buscar Piada</button>\n<script>\nasync function buscar() {\n  const res = await fetch("https://official-joke-api.appspot.com/random_joke");\n  const d = await res.json();\n  document.getElementById("piada").innerHTML = d.setup + "<br><b>" + d.punchline + "</b>";\n}\n<\/script>',
+      ok: c => c.includes("fetch(") && c.includes("async") && c.includes("await") },
+    { id:"h32", title:"Async/Await Avancado", emoji:"⏳", xp:75, isHtml:true,
+      theory:"Podes combinar varios awaits e tratar erros com try/catch:\n\nasync function carregar() {\n  try {\n    const res = await fetch(\"https://api.com/dados\");\n    const data = await res.json();\n    console.log(data);\n  } catch (erro) {\n    console.log(\"Erro:\", erro);\n  }\n}",
+      exercise:"Cria uma funcao assincrona que busca dados de uma\nAPI publica (ex: official-joke-api) com try/catch,\nmostrando uma mensagem de erro amigavel se falhar.",
+      hint:'<div id="saida">A carregar...</div>\n<script>\nasync function carregar() {\n  try {\n    const res = await fetch("https://official-joke-api.appspot.com/random_joke");\n    const d = await res.json();\n    document.getElementById("saida").textContent = d.setup;\n  } catch (erro) {\n    document.getElementById("saida").textContent = "Erro ao carregar!";\n  }\n}\ncarregar();\n<\/script>',
+      ok: c => c.includes("async") && c.includes("try") && c.includes("catch") },
+    { id:"h33", title:"CSS Grid Avancado", emoji:"🗺️", xp:70, isHtml:true,
+      theory:"grid-template-areas cria layouts nomeados:\n\n.layout {\n  display: grid;\n  grid-template-areas:\n    \"header header\"\n    \"nav main\"\n    \"footer footer\";\n}\n.cabecalho { grid-area: header; }",
+      exercise:"Cria um layout de pagina com grid-template-areas\ncom header, nav, main e footer organizados\nnuma grelha.",
+      hint:'<style>\n  .layout {\n    display: grid;\n    grid-template-columns: 1fr 3fr;\n    grid-template-areas:\n      "header header"\n      "nav main"\n      "footer footer";\n    gap: 8px;\n  }\n  .h { grid-area: header; background:#333; }\n  .n { grid-area: nav; background:#444; }\n  .m { grid-area: main; background:#555; }\n  .f { grid-area: footer; background:#333; }\n</style>\n<div class="layout">\n  <div class="h">Header</div>\n  <div class="n">Nav</div>\n  <div class="m">Main</div>\n  <div class="f">Footer</div>\n</div>',
+      ok: c => c.includes("grid-template-areas") },
+    { id:"h34", title:"Web Components Basico", emoji:"🧱", xp:80, isHtml:true,
+      theory:"customElements permite criar as tuas proprias tags HTML:\n\nclass MeuBotao extends HTMLElement {\n  connectedCallback() {\n    this.innerHTML = \"<button>Clica-me</button>\";\n  }\n}\ncustomElements.define(\"meu-botao\", MeuBotao);",
+      exercise:"Cria um web component simples chamado 'meu-cartao'\nque mostra um titulo e um texto quando usado\ncomo <meu-cartao></meu-cartao> na pagina.",
+      hint:'<meu-cartao></meu-cartao>\n<script>\n  class MeuCartao extends HTMLElement {\n    connectedCallback() {\n      this.innerHTML = "<div style=\'padding:12px;border:1px solid #ccc;\'><h3>Ola!</h3><p>Sou um componente.</p></div>";\n    }\n  }\n  customElements.define("meu-cartao", MeuCartao);\n<\/script>',
+      ok: c => c.includes("customElements.define") },
+    { id:"h35", title:"Promises", emoji:"🤝", xp:75, isHtml:true,
+      theory:"Uma Promise representa um valor que estara disponivel no futuro:\n\nconst promessa = new Promise((resolve, reject) => {\n  setTimeout(() => resolve(\"Feito!\"), 1000);\n});\n\npromessa.then(resultado => console.log(resultado));",
+      exercise:"Cria uma Promise que resolve apos 1 segundo\ncom uma mensagem, e usa .then() para mostrar\nessa mensagem na pagina.",
+      hint:'<p id="saida">A espera...</p>\n<script>\n  const promessa = new Promise((resolve) => {\n    setTimeout(() => resolve("Pronto!"), 1000);\n  });\n  promessa.then(msg => {\n    document.getElementById("saida").textContent = msg;\n  });\n<\/script>',
+      ok: c => c.includes("new Promise") && c.includes(".then(") },
+    { id:"h36", title:"Delegacao de Eventos", emoji:"🎯", xp:70, isHtml:true,
+      theory:"Delegacao de eventos usa um so listener no elemento pai\npara gerir eventos de varios filhos, mesmo os criados depois:\n\ndocument.getElementById(\"lista\").addEventListener(\"click\", (e) => {\n  if (e.target.tagName === \"LI\") {\n    e.target.style.textDecoration = \"line-through\";\n  }\n});",
+      exercise:"Cria uma lista de tarefas <ul> com varios <li>.\nUsa delegacao de eventos (um listener no <ul>)\npara marcar o item clicado com risco no texto.",
+      hint:'<ul id="lista">\n  <li>Tarefa 1</li>\n  <li>Tarefa 2</li>\n  <li>Tarefa 3</li>\n</ul>\n<script>\n  document.getElementById("lista").addEventListener("click", function(e) {\n    if (e.target.tagName === "LI") {\n      e.target.style.textDecoration = "line-through";\n    }\n  });\n<\/script>',
+      ok: c => c.includes("addEventListener") && c.includes("e.target") },
+    { id:"h37", title:"Canvas API", emoji:"🎨", xp:80, isHtml:true,
+      theory:"Canvas permite desenhar graficos com JavaScript:\n\nconst canvas = document.getElementById(\"tela\");\nconst ctx = canvas.getContext(\"2d\");\nctx.fillStyle = \"#7eb8f8\";\nctx.fillRect(10, 10, 100, 80);\nctx.beginPath();\nctx.arc(150, 60, 40, 0, Math.PI * 2);\nctx.fill();",
+      exercise:"Cria um elemento canvas e desenha nele\num retangulo e um circulo com cores diferentes\nusando a API 2d do canvas.",
+      hint:'<canvas id="tela" width="250" height="150" style="background:#fff;"></canvas>\n<script>\n  const ctx = document.getElementById("tela").getContext("2d");\n  ctx.fillStyle = "#52b788";\n  ctx.fillRect(10, 10, 80, 60);\n  ctx.fillStyle = "#f77f00";\n  ctx.beginPath();\n  ctx.arc(180, 60, 40, 0, Math.PI * 2);\n  ctx.fill();\n<\/script>',
+      ok: c => c.includes("<canvas") && c.includes("getContext") },
+    { id:"h38", title:"Mini App: Fetch + Storage", emoji:"🔗", xp:85, isHtml:true,
+      theory:"Podes combinar fetch e localStorage para criar\numa mini aplicacao que guarda dados buscados\nde uma API para uso posterior, mesmo offline.",
+      exercise:"Cria uma pagina com um botao 'Buscar e Guardar'\nque busca uma piada da API e guarda-a no\nlocalStorage. Adiciona outro botao 'Ver Guardada'\nque mostra o que foi guardado.",
+      hint:'<button onclick="buscarEGuardar()">Buscar e Guardar</button>\n<button onclick="verGuardada()">Ver Guardada</button>\n<p id="saida"></p>\n<script>\nasync function buscarEGuardar() {\n  const res = await fetch("https://official-joke-api.appspot.com/random_joke");\n  const d = await res.json();\n  localStorage.setItem("piada", d.setup + " - " + d.punchline);\n  document.getElementById("saida").textContent = "Guardado!";\n}\nfunction verGuardada() {\n  document.getElementById("saida").textContent = localStorage.getItem("piada") || "Nada guardado ainda.";\n}\n<\/script>',
+      ok: c => c.includes("fetch(") && c.includes("localStorage") },
+    { id:"h39", title:"Boas Praticas e Performance", emoji:"🚀", xp:70, isHtml:true,
+      theory:"Debounce evita que uma funcao seja chamada demasiadas vezes seguidas,\numa boa pratica para eventos como 'input' ou 'scroll':\n\nfunction debounce(fn, atraso) {\n  let temporizador;\n  return function(...args) {\n    clearTimeout(temporizador);\n    temporizador = setTimeout(() => fn(...args), atraso);\n  };\n}",
+      exercise:"Cria um campo de pesquisa (input) e usa uma funcao\ndebounce para so mostrar o valor digitado na pagina\n300ms depois do utilizador parar de escrever.",
+      hint:'<input id="pesquisa" placeholder="Escreve para pesquisar...">\n<p id="saida"></p>\n<script>\n  function debounce(fn, atraso) {\n    let t;\n    return function(...args) {\n      clearTimeout(t);\n      t = setTimeout(() => fn(...args), atraso);\n    };\n  }\n  const mostrar = debounce(function(valor) {\n    document.getElementById("saida").textContent = "Pesquisar: " + valor;\n  }, 300);\n  document.getElementById("pesquisa").addEventListener("input", (e) => mostrar(e.target.value));\n<\/script>',
+      ok: c => c.includes("setTimeout") && c.includes("clearTimeout") },
+    { id:"h40", title:"Avaliacao Final", emoji:"🏆", xp:150, isHtml:true, final:true,
+      theory:"Chegou o momento de aplicar tudo o que aprendeste sobre HTML, CSS e JavaScript!\n\nEste desafio final combina: HTML semantico, estilos CSS\n(flex ou grid), interatividade com JavaScript (funcoes,\neventos, manipulacao do DOM) e, se possivel, dados\n(fetch ou localStorage).\n\nNao existe apenas uma solucao certa — usa o que aprendeste\nao longo do curso para construir a tua propria mini aplicacao.",
+      exercise:"Cria uma mini aplicacao 'Lista de Tarefas' completa:\n1. Estrutura HTML com um input e um botao 'Adicionar'\n2. CSS com flex ou grid para organizar a pagina\n3. JavaScript: uma funcao que cria um novo <li> quando\n   o botao e clicado (addEventListener + createElement)\n4. Guarda a lista de tarefas em localStorage para\n   que nao se perca ao recarregar a pagina",
+      hint:'<style>\n  body { font-family: sans-serif; padding: 20px; }\n  .container { display:flex; gap:8px; margin-bottom:12px; }\n  input { flex:1; padding:8px; }\n  button { padding:8px 16px; }\n</style>\n<div class="container">\n  <input id="nova-tarefa" placeholder="Nova tarefa">\n  <button id="btn-add">Adicionar</button>\n</div>\n<ul id="lista"></ul>\n<script>\n  function carregarTarefas() {\n    const dados = JSON.parse(localStorage.getItem("tarefas") || "[]");\n    const lista = document.getElementById("lista");\n    lista.innerHTML = "";\n    dados.forEach(t => {\n      const li = document.createElement("li");\n      li.textContent = t;\n      lista.appendChild(li);\n    });\n  }\n  document.getElementById("btn-add").addEventListener("click", function() {\n    const input = document.getElementById("nova-tarefa");\n    if (!input.value.trim()) return;\n    const dados = JSON.parse(localStorage.getItem("tarefas") || "[]");\n    dados.push(input.value.trim());\n    localStorage.setItem("tarefas", JSON.stringify(dados));\n    input.value = "";\n    carregarTarefas();\n  });\n  carregarTarefas();\n<\/script>',
+      ok: c => c.includes("<script") && c.includes("function") && c.includes("addEventListener") && c.includes("<style") && (c.includes("display:flex") || c.includes("display: flex") || c.includes("grid")) && c.includes("createElement") },
+  ],
+};
+
+
+const BADGES = [
+  { id:"b1", emoji:"🌱", label:"Primeira Aula",   ok: xp => xp >= 20 },
+  { id:"b2", emoji:"🔥", label:"Em Chamas",        ok: xp => xp >= 300 },
+  { id:"b3", emoji:"🐍", label:"Pythonista",       ok: xp => xp >= 800 },
+  { id:"b4", emoji:"💎", label:"Mestre do Codigo", ok: xp => xp >= 1500 },
+  { id:"b5", emoji:"🏆", label:"Avaliacao Concluida", ok: (xp, d) => d && (d.includes("py40") || d.includes("h40")) },
+];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let user = null;
+let xp = 0;
+let done = [];
+let lang = "python";
+let currentLesson = null;
+let showHint = false;
+let chatHistory = [{ r:"bot", t:"Ola! Sou o CodeBot 🤖 Pode perguntar qualquer coisa sobre Python ou HTML!" }];
+
+// ═══════════════════════════════════════════════
+// LEVEL COLORS INIT
+// ═══════════════════════════════════════════════
+function setLevelColor(color) {
+  document.documentElement.style.setProperty("--lc", color);
+  document.querySelectorAll(".btn").forEach(b => {
+    if (!b.style.background || b.style.background.includes("gradient") || b.classList.contains("btn-dynamic")) {
+      b.style.background = "linear-gradient(135deg," + color + "99," + color + ")";
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+(function init() {
+  const grid = document.getElementById("level-grid");
+  LEVELS.forEach(l => {
+    const d = document.createElement("div");
+    d.className = "level-card";
+    d.id = "lc-" + l.id;
+    d.style.setProperty("--lc", l.color);
+    d.innerHTML = '<div class="lc-emoji">' + l.emoji + '</div><div class="lc-name" style="color:#dde3f0">' + l.label + '</div><div class="lc-desc">' + l.desc + '</div>';
+    d.onclick = () => selectLevel(l.id);
+    grid.appendChild(d);
+  });
+  document.getElementById("btn-login").style.background = "linear-gradient(135deg,#52b78899,#52b788)";
+  renderChat();
+})();
+
+// ═══════════════════════════════════════════════
+// SESSAO (Firebase Auth persistente)
+// ═══════════════════════════════════════════════
+auth.onAuthStateChanged(async (fbUser) => {
+  if (fbUser) {
+    try {
+      const snap = await db.collection("users").doc(fbUser.uid).get();
+      if (snap.exists) {
+        const data = snap.data();
+        user = { uid: fbUser.uid, nome: data.nome, email: data.email, level: data.level };
+        xp = data.xp || 0;
+        done = data.done || [];
+        lang = data.lang || "python";
+        const lv = LEVELS.find(l => l.id === user.level) || LEVELS[0];
+        document.documentElement.style.setProperty("--lc", lv.color);
+        setLevelColor(lv.color);
+        renderHome();
+        showScreen("home-screen");
+      } else {
+        // Conta autenticada mas sem perfil guardado - obriga a recriar
+        await auth.signOut();
+        showScreen("login-screen");
+      }
+    } catch (e) {
+      showScreen("login-screen");
+    }
+  } else {
+    user = null; xp = 0; done = []; lang = "python"; currentLesson = null;
+    showScreen("login-screen");
+  }
+});
+
+function selectLevel(id) {
+  document.querySelectorAll(".level-card").forEach(c => c.classList.remove("selected"));
+  const el = document.getElementById("lc-" + id);
+  if (el) el.classList.add("selected");
+  const lv = LEVELS.find(l => l.id === id);
+  if (lv) el.style.setProperty("--lc", lv.color);
+}
+
+// ═══════════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+function goHome() { renderHome(); showScreen("home-screen"); }
+function goChat() { renderChatScreen(); showScreen("chat-screen"); }
+
+// ═══════════════════════════════════════════════
+// LOGIN + REGISTO POR EMAIL/PASSWORD (Firebase Auth)
+// ═══════════════════════════════════════════════
+function toggleAuthMode() {
+  authMode = authMode === "register" ? "login" : "register";
+  const isRegister = authMode === "register";
+  document.getElementById("auth-mode-title").textContent = isRegister ? "Cria a tua conta" : "Entra na tua conta";
+  document.getElementById("nome-field").style.display = isRegister ? "block" : "none";
+  document.getElementById("level-field").style.display = isRegister ? "block" : "none";
+  document.getElementById("btn-login").textContent = isRegister ? "Comecar a aprender →" : "Entrar →";
+  document.getElementById("btn-toggle-mode").textContent = isRegister ? "Ja tens conta? Entra" : "Nao tens conta? Regista-te";
+  document.getElementById("login-error").style.display = "none";
+}
+
+function doLogin() {
+  const isRegister = authMode === "register";
+  const nome  = document.getElementById("f-nome").value.trim();
+  const email = document.getElementById("f-email").value.trim();
+  const password = document.getElementById("f-password").value;
+  const errEl = document.getElementById("login-error");
+  const selected = document.querySelector(".level-card.selected");
+  errEl.style.display = "none";
+
+  if (!email.includes("@"))     { showErr("Email invalido.");            return; }
+  if (password.length < 6)      { showErr("A palavra-passe precisa de pelo menos 6 caracteres."); return; }
+  if (isRegister && !nome)      { showErr("Insere o teu nome.");          return; }
+  if (isRegister && !selected)  { showErr("Escolhe o teu nivel.");        return; }
+
+  const btn = document.getElementById("btn-login");
+  btn.disabled = true;
+  btn.textContent = isRegister ? "A criar conta..." : "A entrar...";
+
+  if (isRegister) {
+    const levelId = selected.id.replace("lc-", "");
+    auth.createUserWithEmailAndPassword(email, password)
+      .then(async (result) => {
+        const fbUser = result.user;
+        user = { uid: fbUser.uid, nome, email, level: levelId };
+        xp = 0; done = []; lang = "python";
+        await saveUserProfile();
+        const lv = LEVELS.find(l => l.id === user.level) || LEVELS[0];
+        document.documentElement.style.setProperty("--lc", lv.color);
+        setLevelColor(lv.color);
+        btn.disabled = false;
+        btn.textContent = "Comecar a aprender →";
+        renderHome();
+        showScreen("home-screen");
+      })
+      .catch(err => {
+        btn.disabled = false;
+        btn.textContent = "Comecar a aprender →";
+        showErr(traduzErro(err));
+      });
+  } else {
+    auth.signInWithEmailAndPassword(email, password)
+      .then(() => {
+        // onAuthStateChanged trata de carregar o perfil e mostrar o home-screen
+        btn.disabled = false;
+        btn.textContent = "Entrar →";
+      })
+      .catch(err => {
+        btn.disabled = false;
+        btn.textContent = "Entrar →";
+        showErr(traduzErro(err));
+      });
+  }
+}
+
+function traduzErro(err) {
+  const code = err && err.code;
+  if (code === "auth/email-already-in-use") return "Ja existe uma conta com este email. Tenta entrar.";
+  if (code === "auth/invalid-email")        return "Email invalido.";
+  if (code === "auth/weak-password")        return "Palavra-passe demasiado fraca (minimo 6 caracteres).";
+  if (code === "auth/user-not-found")       return "Nao existe conta com este email.";
+  if (code === "auth/wrong-password")      return "Palavra-passe incorreta.";
+  if (code === "auth/invalid-credential")  return "Email ou palavra-passe incorretos.";
+  if (code === "auth/too-many-requests")   return "Demasiadas tentativas. Tenta mais tarde.";
+  return "Ocorreu um erro. Verifica os dados e tenta de novo.";
+}
+
+function showErr(msg) {
+  const el = document.getElementById("login-error");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+// ═══════════════════════════════════════════════
+// PERSISTENCIA DE DADOS (Firestore)
+// ═══════════════════════════════════════════════
+async function saveUserProfile() {
+  if (!user || !user.uid) return;
+  try {
+    await db.collection("users").doc(user.uid).set({
+      nome: user.nome,
+      email: user.email,
+      level: user.level,
+      xp, done, lang
+    }, { merge: true });
+  } catch (e) {
+    console.warn("Nao foi possivel guardar o progresso:", e);
+  }
+}
+
+function resetAuthForm() {
+  authMode = "register";
+  document.getElementById("auth-mode-title").textContent = "Cria a tua conta";
+  document.getElementById("nome-field").style.display = "block";
+  document.getElementById("level-field").style.display = "block";
+  document.getElementById("btn-login").textContent = "Comecar a aprender →";
+  document.getElementById("btn-toggle-mode").textContent = "Ja tens conta? Entra";
+  document.getElementById("login-error").style.display = "none";
+  document.getElementById("f-nome").value = "";
+  document.getElementById("f-email").value = "";
+  document.getElementById("f-password").value = "";
+}
+
+function doLogout() {
+  auth.signOut().finally(() => {
+    user = null; xp = 0; done = []; lang = "python"; currentLesson = null;
+    resetAuthForm();
+    showScreen("login-screen");
+  });
+}
+
+// ═══════════════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════════════
+function getLessons() {
+  const pool = lang === "python" ? PY : HTML_LESSONS;
+  const order = ["iniciante","medio","especialista","mestre"];
+  const idx = order.indexOf(user ? user.level : "iniciante");
+  const all = [];
+  for (let i = 0; i <= idx; i++) { if (pool[order[i]]) all.push(...pool[order[i]]); }
+  return all;
+}
+
+function renderHome() {
+  if (!user) return;
+  const lv = LEVELS.find(l => l.id === user.level) || LEVELS[0];
+  const lc = lv.color;
+
+  // profile
+  const pc = document.getElementById("profile-card");
+  pc.style.background = lc + "14";
+  pc.style.borderColor = lc + "44";
+  const av = document.getElementById("profile-avatar");
+  av.textContent = lv.emoji;
+  av.style.background = lc + "30";
+  av.style.borderColor = lc + "60";
+  document.getElementById("profile-name").textContent = "Ola, " + user.nome.split(" ")[0] + "! 👋";
+  document.getElementById("profile-email").textContent = user.email;
+  document.getElementById("profile-xp").textContent = xp;
+  document.getElementById("profile-xp").style.color = lc;
+
+  // header tags
+  document.getElementById("home-tag-level").textContent = lv.emoji + " " + lv.label;
+  document.getElementById("home-tag-level").style.background = lc + "22";
+  document.getElementById("home-tag-level").style.color = lc;
+  document.getElementById("home-tag-xp").textContent = "⚡ " + xp + " XP";
+
+  // buttons color
+  document.getElementById("btn-open-chat").style.background = "linear-gradient(135deg," + lc + "99," + lc + ")";
+
+  // tabs
+  document.getElementById("tab-python").className = "lang-tab" + (lang === "python" ? " active" : "");
+  document.getElementById("tab-html").className = "lang-tab" + (lang === "html" ? " active" : "");
+  document.documentElement.style.setProperty("--lc", lc);
+
+  // progress
+  const lessons = getLessons();
+  const doneCount = done.filter(id => lessons.find(l => l.id === id)).length;
+  const prog = lessons.length ? Math.round((doneCount / lessons.length) * 100) : 0;
+  document.getElementById("prog-label").textContent = (lang === "python" ? "Python" : "HTML") + " — " + doneCount + "/" + lessons.length + " aulas";
+  document.getElementById("prog-tag").textContent = prog + "%";
+  document.getElementById("prog-tag").style.background = lc + "22";
+  document.getElementById("prog-tag").style.color = lc;
+  document.getElementById("prog-fill").style.width = prog + "%";
+  document.getElementById("prog-fill").style.background = "linear-gradient(90deg," + lc + "88," + lc + ")";
+
+  // badges
+  const badgesRow = document.getElementById("badges-row");
+  badgesRow.innerHTML = "";
+  BADGES.filter(b => b.ok(xp, done)).forEach(b => {
+    const el = document.createElement("div");
+    el.className = "badge";
+    el.innerHTML = b.emoji + " " + b.label;
+    badgesRow.appendChild(el);
+  });
+
+  // lessons
+  const list = document.getElementById("lessons-list");
+  list.innerHTML = "";
+  lessons.forEach((l, i) => {
+    const isDone = done.includes(l.id);
+    const locked = i > 0 && !done.includes(lessons[i-1].id);
+    const div = document.createElement("div");
+    div.className = "lesson-item" + (isDone ? " done" : "") + (locked ? " locked" : "") + (l.final ? " final-eval" : "");
+    if (isDone && !l.final) { div.style.background = lc + "12"; div.style.borderColor = lc + "44"; }
+    div.innerHTML =
+      '<div class="lesson-emoji">' + l.emoji + '</div>' +
+      '<div style="flex:1;min-width:0;">' +
+        '<div class="lesson-title">' + (l.final ? "Avaliacao Final" : l.title) + '</div>' +
+        '<div class="lesson-sub">+' + l.xp + ' XP ' + (locked ? "— complete a anterior" : isDone ? "— concluida" : l.final ? "— aplica tudo o que aprendeste" : "— disponivel") + '</div>' +
+      '</div>' +
+      (isDone ? '<span style="color:' + (l.final ? "#f9c74f" : lc) + ';font-weight:800;">✓</span>' : '');
+    if (!locked) div.onclick = () => openLesson(l);
+    list.appendChild(div);
+  });
+}
+
+function setLang(l) {
+  lang = l;
+  saveUserProfile();
+  renderHome();
+}
+
+// ═══════════════════════════════════════════════
+// LESSON
+// ═══════════════════════════════════════════════
+function openLesson(ls) {
+  currentLesson = ls;
+  showHint = false;
+  const lv = LEVELS.find(l => l.id === (user ? user.level : "")) || LEVELS[0];
+  const lc = lv.color;
+
+  document.getElementById("lesson-emoji").textContent = ls.emoji;
+  document.getElementById("lesson-lang-label").textContent = (ls.isHtml ? "HTML" : "Python") + " · " + (user ? user.level : "");
+  document.getElementById("lesson-title").textContent = ls.title;
+  document.getElementById("lesson-xp-tag").textContent = "+" + ls.xp + " XP";
+  document.getElementById("lesson-xp-tag").style.background = lc + "22";
+  document.getElementById("lesson-xp-tag").style.color = lc;
+
+  document.getElementById("lesson-tag-level").textContent = lv.emoji + " " + lv.label;
+  document.getElementById("lesson-tag-level").style.background = lc + "22";
+  document.getElementById("lesson-tag-level").style.color = lc;
+  document.getElementById("lesson-tag-xp").textContent = "⚡ " + xp + " XP";
+
+  // Theory
+  const theoryEl = document.getElementById("lesson-theory");
+  theoryEl.innerHTML = "";
+  const parts = ls.theory.split(/\n\n/);
+  parts.forEach(part => {
+    if (part.startsWith("    ") || part.match(/^[a-z_#<]/m)) {
+      const pre = document.createElement("pre");
+      pre.textContent = part;
+      theoryEl.appendChild(pre);
+    } else {
+      const p = document.createElement("p");
+      p.style.marginBottom = "8px";
+      p.textContent = part;
+      theoryEl.appendChild(p);
+    }
+  });
+
+  document.getElementById("lesson-exercise").textContent = ls.exercise;
+  document.getElementById("lesson-code").value = "";
+  document.getElementById("lesson-code").placeholder = ls.isHtml ? "<!-- Escreve o teu HTML aqui... -->" : "# Escreve o teu Python aqui...";
+  document.getElementById("feedback-box").innerHTML = "";
+  document.getElementById("hint-box").style.display = "none";
+  document.getElementById("btn-next").style.display = "none";
+  document.getElementById("preview-card").style.display = "none";
+  document.getElementById("btn-testhtml").style.display = ls.isHtml ? "inline-block" : "none";
+  document.getElementById("btn-check").style.background = "linear-gradient(135deg," + lc + "99," + lc + ")";
+
+  showScreen("lesson-screen");
+}
+
+function clearFb() {
+  document.getElementById("feedback-box").innerHTML = "";
+  document.getElementById("preview-card").style.display = "none";
+}
+
+function checkCode() {
+  const code = document.getElementById("lesson-code").value;
+  const fb = document.getElementById("feedback-box");
+  if (!code.trim()) { fb.innerHTML = '<div class="fb fb-empty">Escreve o teu codigo primeiro!</div>'; return; }
+  if (currentLesson.ok(code)) {
+    if (!done.includes(currentLesson.id)) { done.push(currentLesson.id); xp += currentLesson.xp; saveUserProfile(); }
+    const lessons = getLessons();
+    const idx = lessons.findIndex(l => l.id === currentLesson.id);
+    const hasNext = idx >= 0 && idx < lessons.length - 1;
+    fb.innerHTML = '<div class="fb fb-ok">Excelente! +' + currentLesson.xp + ' XP' + (!hasNext ? " — Modulo concluido!" : "") + ' 🎉</div>';
+    if (hasNext) document.getElementById("btn-next").style.display = "inline-block";
+    const lv = LEVELS.find(l => l.id === (user ? user.level : "")) || LEVELS[0];
+    document.getElementById("btn-next").style.background = "linear-gradient(135deg," + lv.color + "99," + lv.color + ")";
+  } else {
+    fb.innerHTML = '<div class="fb fb-err">Ainda nao esta certo. Revê o exercicio ou usa a dica!</div>';
+  }
+}
+
+function testHtml() {
+  const code = document.getElementById("lesson-code").value;
+  const iframe = document.getElementById("html-preview");
+  iframe.srcdoc = code;
+  document.getElementById("preview-card").style.display = "block";
+}
+
+function toggleHint() {
+  showHint = !showHint;
+  const hb = document.getElementById("hint-box");
+  hb.style.display = showHint ? "block" : "none";
+  hb.textContent = currentLesson ? currentLesson.hint : "";
+}
+
+function nextLesson() {
+  const lessons = getLessons();
+  const idx = lessons.findIndex(l => l.id === currentLesson.id);
+  if (idx >= 0 && idx < lessons.length - 1) openLesson(lessons[idx + 1]);
+}
+
+// ═══════════════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════════════
+function renderChatScreen() {
+  const lv = LEVELS.find(l => l.id === (user ? user.level : "")) || LEVELS[0];
+  document.getElementById("chat-tag-xp").textContent = "⚡ " + xp + " XP";
+  document.getElementById("btn-send").style.background = "linear-gradient(135deg," + lv.color + "99," + lv.color + ")";
+  // Restaura API key guardada
+  const saved = localStorage.getItem("cl_apikey") || "";
+  const keyEl = document.getElementById("chat-api-key");
+  if (keyEl) keyEl.value = saved;
+  // Mostra o campo se nao houver key guardada
+  const keyRow = document.getElementById("chat-api-key-row");
+  if (keyRow) keyRow.style.display = saved ? "none" : "flex";
+  renderChat();
+}
+
+function renderChat() {
+  const container = document.getElementById("chat-messages");
+  if (!container) return;
+  container.innerHTML = "";
+  chatHistory.forEach(m => {
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex";
+    wrap.style.justifyContent = m.r === "user" ? "flex-end" : "flex-start";
+    const bub = document.createElement("div");
+    bub.className = "chat-bubble " + (m.r === "user" ? "bubble-user" : "bubble-bot");
+    bub.textContent = m.t;
+    wrap.appendChild(bub);
+    container.appendChild(wrap);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+
+async function sendChat() {
+  const inp = document.getElementById("chat-input");
+  const msg = inp.value.trim();
+  if (!msg) return;
+
+  const apiKeyEl = document.getElementById("chat-api-key");
+  const apiKey = apiKeyEl ? apiKeyEl.value.trim() : "";
+  if (!apiKey) {
+    document.getElementById("chat-api-key-row").style.display = "flex";
+    chatHistory.push({ r:"bot", t:"Para usar o ChatBot insere a tua API key da Anthropic no campo acima." });
+    renderChat();
+    return;
+  }
+
+  inp.value = "";
+  chatHistory.push({ r:"user", t:msg });
+  renderChat();
+
+  const lv = LEVELS.find(l => l.id === (user ? user.level : "")) || LEVELS[0];
+  const typing = document.createElement("div");
+  typing.style.display = "flex";
+  typing.id = "typing-indicator";
+  typing.innerHTML = '<div class="chat-bubble bubble-bot" style="color:#4a556a;">a escrever...</div>';
+  document.getElementById("chat-messages").appendChild(typing);
+  document.getElementById("chat-messages").scrollTop = 9999;
+
+  // Constroi historico correcto: roles devem alternar user/assistant, comecar em user
+  const apiMessages = [];
+  for (let i = 0; i < chatHistory.length; i++) {
+    const m = chatHistory[i];
+    const role = m.r === "bot" ? "assistant" : "user";
+    if (apiMessages.length === 0 && role === "assistant") continue;
+    if (apiMessages.length > 0 && apiMessages[apiMessages.length - 1].role === role) continue;
+    apiMessages.push({ role: role, content: m.t });
+  }
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: "claude-haiku-4-5-20251001",
+        max_tokens: 800,
+        system: "Voce e o CodeBot, tutor simpatico de Python e HTML para nivel " + lv.label + ". Responda em portugues, seja claro e amigavel. Use exemplos de codigo quando necessa
