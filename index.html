@@ -110,7 +110,8 @@
 <div id="loading-screen" class="screen active">
   <div style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;text-align:center;">
     <div style="font-size:44px;">🚀</div>
-    <div style="color:#4a556a;font-size:13px;margin-top:10px;">A verificar sessao...</div>
+    <div style="color:#4a556a;font-size:13px;margin-top:10px;" id="loading-status">A verificar sessao...</div>
+    <button class="btn-ghost" id="btn-loading-retry" style="display:none;margin-top:16px;" onclick="location.reload()">Tentar novamente</button>
   </div>
 </div>
 
@@ -794,34 +795,64 @@ function setLevelColor(color) {
 // ═══════════════════════════════════════════════
 // SESSAO (Firebase Auth persistente)
 // ═══════════════════════════════════════════════
-auth.onAuthStateChanged(async (fbUser) => {
-  if (fbUser) {
-    try {
-      const snap = await db.collection("users").doc(fbUser.uid).get();
-      if (snap.exists) {
-        const data = snap.data();
-        user = { uid: fbUser.uid, nome: data.nome, email: data.email, level: data.level };
-        xp = data.xp || 0;
-        done = data.done || [];
-        lang = data.lang || "python";
-        const lv = LEVELS.find(l => l.id === user.level) || LEVELS[0];
-        document.documentElement.style.setProperty("--lc", lv.color);
-        setLevelColor(lv.color);
-        renderHome();
-        showScreen("home-screen");
-      } else {
-        // Conta autenticada mas sem perfil guardado - obriga a recriar
-        await auth.signOut();
+let authResolved = false;
+
+// Salva-guarda: se o Firebase nao responder em poucos segundos
+// (rede lenta, IndexedDB bloqueado, etc.), avanca para o login
+// em vez de ficar preso no ecra de carregamento para sempre.
+setTimeout(() => {
+  if (authResolved) return;
+  console.warn("Firebase Auth nao respondeu a tempo. A avancar para o login mesmo assim.");
+  const statusEl = document.getElementById("loading-status");
+  if (statusEl) statusEl.textContent = "Nao foi possivel confirmar a sessao. A continuar sem sessao guardada...";
+  const retryBtn = document.getElementById("btn-loading-retry");
+  if (retryBtn) retryBtn.style.display = "inline-block";
+  user = null; xp = 0; done = []; lang = "python"; currentLesson = null;
+  showScreen("login-screen");
+}, 6000);
+
+try {
+  auth.onAuthStateChanged(async (fbUser) => {
+    authResolved = true;
+    if (fbUser) {
+      try {
+        const snap = await db.collection("users").doc(fbUser.uid).get();
+        if (snap.exists) {
+          const data = snap.data();
+          user = { uid: fbUser.uid, nome: data.nome, email: data.email, level: data.level };
+          xp = data.xp || 0;
+          done = data.done || [];
+          lang = data.lang || "python";
+          const lv = LEVELS.find(l => l.id === user.level) || LEVELS[0];
+          document.documentElement.style.setProperty("--lc", lv.color);
+          setLevelColor(lv.color);
+          renderHome();
+          showScreen("home-screen");
+        } else {
+          // Conta autenticada mas sem perfil guardado - obriga a recriar
+          await auth.signOut();
+          showScreen("login-screen");
+        }
+      } catch (e) {
+        console.error("Erro ao carregar perfil do utilizador:", e);
         showScreen("login-screen");
       }
-    } catch (e) {
+    } else {
+      user = null; xp = 0; done = []; lang = "python"; currentLesson = null;
       showScreen("login-screen");
     }
-  } else {
+  }, (err) => {
+    // Callback de erro do onAuthStateChanged (2o argumento)
+    authResolved = true;
+    console.error("Erro no Firebase Auth:", err);
     user = null; xp = 0; done = []; lang = "python"; currentLesson = null;
     showScreen("login-screen");
-  }
-});
+  });
+} catch (e) {
+  authResolved = true;
+  console.error("Falha critica ao iniciar Firebase Auth:", e);
+  showScreen("login-screen");
+}
 
 function selectLevel(id) {
   document.querySelectorAll(".level-card").forEach(c => c.classList.remove("selected"));
@@ -1203,36 +1234,4 @@ async function sendChat() {
 
   inp.value = "";
   chatHistory.push({ r:"user", t:msg });
-  renderChat();
-
-  const lv = LEVELS.find(l => l.id === (user ? user.level : "")) || LEVELS[0];
-  const typing = document.createElement("div");
-  typing.style.display = "flex";
-  typing.id = "typing-indicator";
-  typing.innerHTML = '<div class="chat-bubble bubble-bot" style="color:#4a556a;">a escrever...</div>';
-  document.getElementById("chat-messages").appendChild(typing);
-  document.getElementById("chat-messages").scrollTop = 9999;
-
-  // Constroi historico correcto: roles devem alternar user/assistant, comecar em user
-  const apiMessages = [];
-  for (let i = 0; i < chatHistory.length; i++) {
-    const m = chatHistory[i];
-    const role = m.r === "bot" ? "assistant" : "user";
-    if (apiMessages.length === 0 && role === "assistant") continue;
-    if (apiMessages.length > 0 && apiMessages[apiMessages.length - 1].role === role) continue;
-    apiMessages.push({ role: role, content: m.t });
-  }
-
-  try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true"
-      },
-      body: JSON.stringify({
-        model: "claude-haiku-4-5-20251001",
-        max_tokens: 800,
-        system: "Voce e o CodeBot, tutor simpatico de Python e HTML para nivel " + lv.label + ". Responda em portugues, seja claro e amigavel. Use exemplos de codigo quando necessa
+  renderC
